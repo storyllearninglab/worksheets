@@ -286,6 +286,7 @@ button, select, input, textarea { font: inherit; }
 #acctPop h3 { margin: 0 0 4px; color: var(--blue); font-size: 1.05rem; }
 #acctPop p { margin: 4px 0 10px; color: var(--muted); line-height: 1.4; }
 #acctPop .small { font-size: .78rem; }
+#acctPop .small a { color: var(--blue); font-weight: 700; }
 #acctPop input[type=email], #acctPop input[type=text], #acctPop select { width: 100%; border: 1px solid #c5d3df; border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; font-size: .9rem; }
 #acctPop .dock-btn { width: 100%; margin-bottom: 6px; }
 #acctPop .row { display: flex; gap: 6px; }
@@ -302,6 +303,104 @@ button, select, input, textarea { font: inherit; }
 .acct-upsell { background: #fff8e6; border-radius: 10px; padding: 8px 10px; font-size: .8rem; margin-bottom: 10px; }
 .acct-upsell a { color: var(--blue); font-weight: 800; }
 #acctBtn.saving::after { content: ''; display: inline-block; width: 7px; height: 7px; margin-left: 6px; border-radius: 50%; background: var(--amber); vertical-align: middle; }
+
+
+/* Scroll arrows + dock position */
+#dock .tarrow { flex: none; width: 34px; height: 54px; border: 0; border-radius: 12px; background: var(--amber); color: #2a1d00; font-size: 1.5rem; font-weight: 900; line-height: 1; cursor: pointer; box-shadow: 0 2px 0 var(--amber-dark); animation: nudge 1.6s ease-in-out 3; }
+#dock .tarrow[hidden] { display: none; }
+@keyframes nudge { 50% { transform: translateX(3px); } }
+#barpop { position: absolute; bottom: 70px; right: 12px; background: #fff; border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.2); padding: 10px; z-index: 6; display: flex; flex-direction: column; gap: 6px; min-width: 150px; }
+#barpop[hidden] { display: none; }
+#barpop b { font-size: .8rem; color: var(--muted); padding: 0 4px; }
+#barpop button { text-align: left; }
+#barpop button.on { background: var(--blue); color: #fff; }
+#app.dock-left { flex-direction: row-reverse; }
+#app.dock-right { flex-direction: row; }
+#app.dock-side #dock { flex-direction: column; align-items: stretch; width: 104px; border-top: 0; padding: 8px 6px; overflow: hidden; }
+#app.dock-left #dock { border-right: 1px solid var(--line); }
+#app.dock-right #dock { border-left: 1px solid var(--line); }
+#app.dock-side #tools { flex-direction: column; overflow-x: hidden; overflow-y: auto; min-height: 0; }
+#app.dock-side #dock .add { min-width: 0; width: 100%; white-space: normal; text-align: center; }
+#app.dock-side #dock .sep { width: auto; height: 1px; margin: 4px 0; }
+#app.dock-side .dock-btn { padding: 7px 4px; font-size: .74rem; white-space: normal; }
+#app.dock-side #dock a { white-space: normal; text-align: center; font-size: .72rem; padding: 2px 0; }
+#app.dock-side #dock .tarrow { width: auto; height: 30px; font-size: 1.2rem; animation-name: nudgev; }
+@keyframes nudgev { 50% { transform: translateY(3px); } }
+#app.dock-left #bgpop, #app.dock-left #acctPop, #app.dock-left #barpop { bottom: 12px; left: 116px; right: auto; }
+#app.dock-right #bgpop, #app.dock-right #acctPop, #app.dock-right #barpop { bottom: 12px; right: 116px; }
+/* Focus mode */
+.w-f { width: 26px; height: 26px; border: 0; border-radius: 8px; background: rgba(255,255,255,.18); color: #fff; font-size: .95rem; line-height: 1; cursor: pointer; }
+.w-f:hover { background: rgba(255,255,255,.35); }
+.w.focused { box-shadow: 0 0 0 4px var(--amber), 0 20px 60px rgba(20,45,70,.35); transition: left .25s, top .25s, width .25s, height .25s; }
+.w.unfocusing { transition: left .25s, top .25s, width .25s, height .25s; }
+
+/* Book / PDF / picture viewer */
+.vw { flex: 1; min-height: 0; position: relative; background: #f1f6fa; overflow: hidden; }
+.vw iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #fff; }
+.vw img, .vw canvas { position: absolute; inset: 0; margin: auto; max-width: 100%; max-height: 100%; }
+.vw img { width: 100%; height: 100%; object-fit: contain; }
+.vw-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; padding: 14px; color: var(--muted); cursor: pointer; border: 3px dashed #c5d3df; border-radius: 12px; margin: 10px; }
+.vw-empty:hover { background: var(--blue-soft); }
+.vw-empty b { font-size: min(5cqw, 9cqh, 22px); color: var(--blue); }
+.vw-empty .big { font-size: min(14cqw, 22cqh); line-height: 1; }
+.vw-empty small { font-size: .8rem; max-width: 340px; }
+.vw-name { font-size: .75rem; font-weight: 700; color: var(--muted); max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; align-self: center; }
+.mini .vw-pick { border: 1px solid #c5d3df; background: #fff; color: var(--blue); border-radius: 9px; padding: 5px 9px; font-size: .8rem; font-weight: 700; cursor: pointer; }
+.vw-page { font-size: .8rem; font-weight: 800; color: var(--blue); align-self: center; min-width: 54px; text-align: center; }
+
+/* Class lists */
+#classPop { position: absolute; bottom: 70px; right: 12px; width: 330px; max-width: calc(100vw - 24px); max-height: calc(100% - 90px); overflow: auto; background: #fff; border-radius: 16px; box-shadow: 0 12px 36px rgba(0,0,0,.22); padding: 16px; z-index: 6; font-size: .9rem; }
+#classPop[hidden] { display: none; }
+#classPop h3 { margin: 0 0 8px; color: var(--blue); font-size: 1.05rem; }
+#classPop p { margin: 4px 0 8px; color: var(--muted); }
+#classPop .small { font-size: .78rem; }
+#classPop select, #classPop input[type=text], #classPop textarea { width: 100%; border: 1px solid #c5d3df; border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; font-size: .9rem; }
+#classPop textarea { resize: vertical; line-height: 1.4; }
+#classPop .dock-btn { width: 100%; margin-bottom: 6px; }
+#classPop .row { display: flex; gap: 6px; }
+#classPop .row .dock-btn { flex: 1; padding: 6px 6px; font-size: .78rem; }
+.sll-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+.sll-chip { border: 1px solid #c5d3df; background: #fff; border-radius: 999px; padding: 4px 10px; font-size: .82rem; font-weight: 600; cursor: pointer; color: var(--ink); }
+.sll-chip.absent { background: #fbe9e7; border-color: #f0b4ab; color: #a1392b; text-decoration: line-through; }
+.sll-chip.pick { background: var(--amber); border-color: var(--amber-dark); color: #2a1d00; }
+.sll-chip.done { background: #e6f6ec; border-color: #9fd8b3; }
+#app.dock-left #classPop { bottom: 12px; left: 116px; right: auto; }
+#app.dock-right #classPop { bottom: 12px; right: 116px; }
+.mini select { max-width: 130px; }
+.gr { flex: 1; min-height: 0; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; padding: 8px; align-content: start; }
+.gr-card { border: 3px solid var(--gc); border-radius: 12px; overflow: hidden; background: #fff; }
+.gr-card b { display: block; background: var(--gc); color: #fff; padding: 3px 8px; font-size: .85rem; }
+.gr-card span { display: block; padding: 5px 8px; font-weight: 700; font-size: min(4cqw, 16px); line-height: 1.35; }
+.gr-msg { grid-column: 1 / -1; align-self: center; text-align: center; color: var(--muted); font-weight: 600; font-size: min(5cqw, 18px); padding: 20px 10px; }
+.gr-n { font-weight: 800; color: var(--blue); align-self: center; min-width: 18px; text-align: center; }
+.fe-names { flex: none; max-height: 42%; overflow: auto; display: flex; flex-wrap: wrap; gap: 4px; padding: 6px 8px 0; }
+.fe-left { width: 100%; font-size: .78rem; color: var(--muted); font-weight: 700; }
+.tp-m { font-size: clamp(9px, 9cqh, 13px); opacity: .92; text-align: center; line-height: 1.2; max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+
+/* Weather */
+.wx { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; justify-content: safe center; text-align: center; padding: 6px 10px; overflow: hidden; }
+.wx-icon { font-size: min(24cqw, 30cqh); line-height: 1.05; }
+.wx-say { font-size: min(7cqw, 11cqh); font-weight: 800; color: var(--blue); line-height: 1.25; }
+.wx-say u { text-decoration-color: var(--amber); text-decoration-thickness: .12em; text-underline-offset: .12em; }
+.wx-temp { font-size: min(5.2cqw, 8cqh); font-weight: 700; margin-top: 4px; }
+.wx-more { font-size: min(3.8cqw, 6cqh); color: var(--muted); margin-top: 2px; }
+.wx-hidden { font-size: min(18cqw, 24cqh); }
+.wx.compact .wx-icon { font-size: min(11cqw, 12cqh); }
+.wx.compact .wx-say { font-size: min(5.6cqw, 7cqh); }
+.wx.compact .wx-hidden { font-size: min(10cqw, 11cqh); }
+.wx-grid { flex: none; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 0 8px 4px; width: 100%; }
+.wx-grid button { border: 2px solid var(--line); background: #fff; border-radius: 10px; padding: 3px 2px; cursor: pointer; display: flex; flex-direction: column; align-items: center; font-size: .7rem; font-weight: 700; color: var(--ink); }
+.wx-grid button span { font-size: 1.35rem; line-height: 1.1; }
+.wx-grid button.on { border-color: var(--amber); background: #fff1d6; }
+.wx-temps { flex: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; padding: 0 8px 4px; }
+.wx-temps button { border: 2px solid var(--line); background: #fff; border-radius: 999px; padding: 2px 10px; font-size: .75rem; font-weight: 700; cursor: pointer; color: var(--ink); }
+.wx-temps button.on { border-color: var(--amber); background: #fff1d6; }
+.wx-city { display: flex; gap: 4px; width: 100%; max-width: 320px; margin-top: 6px; }
+.wx-city input { flex: 1; min-width: 0; border: 1px solid #c5d3df; border-radius: 9px; padding: 6px 9px; font-size: .9rem; }
+.wx-city button { border: 0; background: var(--blue); color: #fff; border-radius: 9px; padding: 6px 10px; font-weight: 700; cursor: pointer; }
+.wx-res { width: 100%; max-width: 320px; display: flex; flex-direction: column; gap: 3px; margin-top: 4px; }
+.wx-res button { text-align: left; border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 5px 8px; font-size: .82rem; cursor: pointer; }
+.wx-res button:hover { background: var(--blue-soft); }
 
 #tools { flex: 1; min-width: 0; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: thin; }
 #dock { flex: none; display: flex; align-items: center; gap: 6px; padding: 8px 10px; background: rgba(255,255,255,.96); border-top: 1px solid var(--line); overflow-x: auto; z-index: 5; }
@@ -329,13 +428,17 @@ button, select, input, textarea { font: inherit; }
     <div id="hint" hidden>Add tools from the bar below.<br><span style="font-weight:500;font-size:.9rem">Drag a tool by its top bar. Resize it from the corner.</span></div>
   </div>
   <div id="dock">
+    <button class="tarrow" id="tPrev" hidden aria-label="Show earlier tools">‹</button>
     <div id="tools">
+    <button class="add" data-add="viewer"><span>📚</span>Book / PDF</button>
     <button class="add" data-add="timer"><span>⏱️</span>Timer</button>
     <button class="add" data-add="names"><span>🎯</span>Names</button>
+    <button class="add" data-add="groups"><span>👥</span>Groups</button>
     <button class="add" data-add="noise"><span>🔊</span>Noise</button>
     <button class="add" data-add="light"><span>🚦</span>Traffic light</button>
     <button class="add" data-add="symbol"><span>🤫</span>Symbols</button>
     <button class="add" data-add="clock"><span>🕘</span>Clock</button>
+    <button class="add" data-add="weather"><span>🌤️</span>Weather</button>
     <button class="add" data-add="word"><span>📖</span>Word</button>
     <button class="add" data-add="frames"><span>💬</span>Frames</button>
     <button class="add" data-add="feelings"><span>😊</span>Feelings</button>
@@ -356,14 +459,19 @@ button, select, input, textarea { font: inherit; }
     <button class="add" data-add="draw"><span>✍️</span>Draw</button>
     <button class="add" data-add="note"><span>📝</span>Note</button>
     </div>
+    <button class="tarrow" id="tNext" hidden aria-label="Show more tools">›</button>
     <div class="sep"></div>
     <a href="https://ko-fi.com/benteacher" target="_blank" rel="noopener">Support on Ko-fi ☕</a>
     <button class="dock-btn" id="acctBtn" hidden>☁️ Sign in</button>
+    <button class="dock-btn" id="classBtn">👥 Class</button>
+    <button class="dock-btn" id="barBtn">Move bar</button>
     <button class="dock-btn" id="bgBtn">Background</button>
     <button class="dock-btn" id="clearBtn">Clear</button>
     <button class="dock-btn blue" id="fullBtn">Full screen</button>
   </div>
   <div id="bgpop" hidden></div>
+  <div id="classPop" hidden></div>
+  <div id="barpop" hidden><b>Put the bar</b><button class="dock-btn" data-pos="bottom">⬇ At the bottom</button><button class="dock-btn" data-pos="left">⬅ On the left</button><button class="dock-btn" data-pos="right">➡ On the right</button></div>
   <div id="acctPop" hidden></div>
 </div>
 
@@ -404,7 +512,8 @@ button, select, input, textarea { font: inherit; }
   // ---------- widget types ----------
   var DEFS = {
     timer: { title: 'Timer', color: '#e07a1f', w: 300, h: 330, data: { total: 300 }, mount: mountTimer },
-    names: { title: 'Name picker', color: '#8e44ad', w: 330, h: 260, data: { names: '', remove: false, used: [] }, mount: mountNames },
+    names: { title: 'Name picker', color: '#8e44ad', w: 360, h: 260, data: { remove: false, used: [] }, mount: mountNames },
+    groups: { title: 'Groups', color: '#0b7285', w: 480, h: 320, data: { n: 4, mode: 'groups', groups: [] }, mount: mountGroups },
     noise: { title: 'Noise meter', color: '#16879a', w: 340, h: 300, data: { limit: 60 }, mount: mountNoise },
     light: { title: 'Traffic light', color: '#3f4e5e', w: 280, h: 330, data: { on: 'green' }, mount: mountLight },
     symbol: { title: 'Work symbol', color: '#2e8b57', w: 300, h: 320, data: { s: 0 }, mount: mountSymbol },
@@ -413,7 +522,7 @@ button, select, input, textarea { font: inherit; }
     frames: { title: 'Sentence frames', color: '#4a6fd1', w: 440, h: 260, data: { set: 'opinion', i: 0, all: false, mine: '' }, mount: mountFrames },
     timetable: { title: 'Today\'s timetable', color: '#5d7f2a', w: 300, h: 420, data: { now: 0, items: [{ e: '☀️', t: 'Morning meeting' }, { e: '📚', t: 'Reading' }, { e: '🍎', t: 'Snack' }, { e: '✏️', t: 'Writing' }, { e: '🛝', t: 'Recess' }, { e: '🔢', t: 'Maths' }, { e: '🍱', t: 'Lunch' }, { e: '🎒', t: 'Home time' }] }, mount: mountTimetable },
     tasks: { title: 'Task list', color: '#7a4b2a', w: 340, h: 280, data: { items: [{ t: 'Read the story', done: false }, { t: 'Answer the questions', done: false }, { t: 'Check with a partner', done: false }] }, mount: mountTasks },
-    feelings: { title: 'How do you feel?', color: '#d6336c', w: 400, h: 300, data: { mode: 'say', sel: null, counts: {} }, mount: mountFeelings },
+    feelings: { title: 'How do you feel?', color: '#d6336c', w: 420, h: 330, data: { mode: 'say', sel: null, counts: {}, who: {} }, mount: mountFeelings },
     dice: { title: 'Dice', color: '#16879a', w: 380, h: 280, data: { n: 1, v: [3, 5, 2], words: false, w: [0, 0, 0, 0] }, mount: mountDice },
     read: { title: 'Read aloud', color: '#2f9e44', w: 420, h: 260, data: { text: 'The cat is sleeping on the warm mat.', rate: 0.9, voice: '' }, mount: mountRead },
     question: { title: 'Question of the day', color: '#0b7285', w: 420, h: 280, data: { lvl: 'easy', i: 0 }, mount: mountQuestion },
@@ -427,6 +536,8 @@ button, select, input, textarea { font: inherit; }
     picture: { title: 'Picture prompt', color: '#0c8599', w: 560, h: 330, data: { q: 0, all: false, img: '' }, mount: mountPicture },
     phonics: { title: 'Phonics sound of the day', color: '#c2255c', w: 440, h: 330, data: { s: 5 }, mount: mountPhonics },
     builder: { title: 'Word builder', color: '#5f3dc4', w: 520, h: 380, data: { chain: -1, step: 0, built: [], dig: false }, mount: mountBuilder },
+    viewer: { title: 'Book / PDF', color: '#364fc7', w: 560, h: 440, data: { name: '', page: 1 }, mount: mountViewer },
+    weather: { title: 'Weather', color: '#1c7ed6', w: 440, h: 380, data: { mode: 'live', city: '', lat: null, lon: null, unit: 'C', guess: false, pick: null, temp: '' }, mount: mountWeather },
     note: { title: 'Note', color: '#b8860b', w: 300, h: 220, data: { text: '', c: '#fff6c7' }, mount: mountNote }
   };
 
@@ -458,6 +569,7 @@ button, select, input, textarea { font: inherit; }
   }
 
   function removeWidget(id) {
+    state.widgets.forEach(function (w) { if (w.id === id && w.type === 'viewer') fileDel('v-' + id); });
     if (live[id]) { if (live[id].cleanup) live[id].cleanup(); live[id].el.remove(); delete live[id]; }
     state.widgets = state.widgets.filter(function (w) { return w.id !== id; });
     save(); updateHint();
@@ -467,8 +579,11 @@ button, select, input, textarea { font: inherit; }
     var d = DEFS[wd.type];
     var box = el('div', 'w'); box.style.setProperty('--wc', d.color);
     var head = el('div', 'w-head', '<span class="w-title">' + d.title + '</span>');
+    var fb = el('button', 'w-f', '⤢'); fb.title = 'Focus (make big)'; fb.setAttribute('aria-label', 'Focus ' + d.title);
     var x = el('button', 'w-x', '×'); x.title = 'Close'; x.setAttribute('aria-label', 'Close ' + d.title);
-    head.appendChild(x);
+    head.appendChild(fb); head.appendChild(x);
+    fb.onclick = function () { toggleFocus(wd.id); };
+    head.addEventListener('dblclick', function (e) { if (!e.target.closest('button')) toggleFocus(wd.id); });
     var body = el('div', 'w-body');
     var rs = el('div', 'w-resize');
     box.appendChild(head); box.appendChild(body); box.appendChild(rs);
@@ -478,9 +593,31 @@ button, select, input, textarea { font: inherit; }
     x.onclick = function () { removeWidget(wd.id); };
     box.addEventListener('pointerdown', function () { box.style.zIndex = ++zTop; }, true);
     drag(head, box, wd, false); drag(rs, box, wd, true);
+    if (wd.prev) { box.classList.add('focused'); var fb0 = box.querySelector('.w-f'); fb0.textContent = '⤡'; fb0.title = 'Back to normal size'; }
     var cleanup = d.mount(body, wd, save, head);
     live[wd.id] = { el: box, cleanup: cleanup };
   }
+
+  function toggleFocus(id) {
+    var wd = state.widgets.filter(function (w) { return w.id === id; })[0]; if (!wd || !live[id]) return;
+    var box = live[id].el, r = stage.getBoundingClientRect();
+    if (wd.prev) {
+      box.classList.remove('focused'); box.classList.add('unfocusing');
+      wd.x = wd.prev.x; wd.y = wd.prev.y; wd.w = wd.prev.w; wd.h = wd.prev.h; delete wd.prev;
+      setTimeout(function () { box.classList.remove('unfocusing'); }, 300);
+    } else {
+      state.widgets.forEach(function (o) { if (o.prev && o.id !== id) toggleFocus(o.id); });
+      wd.prev = { x: wd.x, y: wd.y, w: wd.w, h: wd.h };
+      var w = Math.round(r.width * 0.78), h = Math.round(r.height * 0.86);
+      wd.w = w; wd.h = h; wd.x = Math.round((r.width - w) / 2); wd.y = Math.round((r.height - h) / 2);
+      box.classList.add('focused'); box.style.zIndex = ++zTop;
+    }
+    place(box, wd);
+    var fb = box.querySelector('.w-f'); if (fb) { fb.textContent = wd.prev ? '⤡' : '⤢'; fb.title = wd.prev ? 'Back to normal size' : 'Focus (make big)'; }
+    var mb = box.querySelector('[data-a=focus]'); if (mb) mb.textContent = wd.prev ? '⤡ Back' : '⤢ Focus';
+    save();
+  }
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') state.widgets.forEach(function (w) { if (w.prev) toggleFocus(w.id); }); });
 
   function place(box, wd) {
     var r = stage.getBoundingClientRect();
@@ -491,7 +628,7 @@ button, select, input, textarea { font: inherit; }
 
   function drag(handle, box, wd, resize) {
     handle.addEventListener('pointerdown', function (e) {
-      if (e.target.closest('.w-x')) return;
+      if (e.target.closest('.w-x, .w-f')) return;
       e.preventDefault();
       var sx = e.clientX, sy = e.clientY, ox = wd.x, oy = wd.y, ow = wd.w, oh = wd.h;
       handle.setPointerCapture(e.pointerId);
@@ -544,35 +681,140 @@ button, select, input, textarea { font: inherit; }
     return function () { stop(); };
   }
 
+  // ---------- Shared class lists ----------
+  // state.classes = { cur: 'G3 ESL', lists: { 'G3 ESL': 'Mia\nLeo' }, absent: { day: '2026-11-29', names: [] } }
+  var classSubs = [];
+  function onClassChange(fn) { classSubs.push(fn); return function () { classSubs = classSubs.filter(function (f) { return f !== fn; }); }; }
+  function classChanged() { classSubs.slice().forEach(function (f) { try { f(); } catch (e) {} }); updateClassBtn(); save(); }
+  function today() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  function ensureClasses() {
+    if (!state.classes || typeof state.classes !== 'object') state.classes = { cur: '', lists: {}, absent: { day: today(), names: [] } };
+    var c = state.classes;
+    c.lists = c.lists || {};
+    if (!c.absent || c.absent.day !== today()) c.absent = { day: today(), names: [] };
+    // bring old Name picker lists into a class
+    if (!Object.keys(c.lists).length) {
+      var old = state.widgets.filter(function (w) { return w.type === 'names' && w.data && w.data.names && w.data.names.trim(); })[0];
+      if (old) c.lists['My class'] = old.data.names;
+    }
+    if (!c.cur || !(c.cur in c.lists)) c.cur = Object.keys(c.lists)[0] || '';
+    return c;
+  }
+  function splitNames(t) { var seen = {}; return (t || '').split(/\r?\n|,/).map(function (s) { return s.trim(); }).filter(function (s) { var k = s.toLowerCase(); if (!s || seen[k]) return false; seen[k] = 1; return true; }); }
+  function classNames() { var c = ensureClasses(); return c.cur ? splitNames(c.lists[c.cur]) : []; }
+  function isAway(n) { return ensureClasses().absent.names.indexOf(n) > -1; }
+  function presentNames() { return classNames().filter(function (n) { return !isAway(n); }); }
+  function classLabel() { var c = ensureClasses(); return c.cur || 'No class yet'; }
+  function classSelect(onPick) {
+    var s = el('select'), c = ensureClasses();
+    Object.keys(c.lists).sort().forEach(function (k) { var o = el('option', '', esc(k)); o.value = k; s.appendChild(o); });
+    var o2 = el('option', '', '+ Add a class…'); o2.value = '__new'; s.appendChild(o2);
+    s.value = c.cur || '__new';
+    s.onchange = function () { if (s.value === '__new') { openClassPop(true); s.value = c.cur || '__new'; return; } c.cur = s.value; if (onPick) onPick(); classChanged(); };
+    return s;
+  }
+
+  // ---------- Class manager (👥 Class button) ----------
+  var classPop = null;
+  function updateClassBtn() { var b = document.getElementById('classBtn'); if (b) { var n = classLabel(); b.textContent = '👥 ' + (n.length > 14 ? n.slice(0, 13) + '…' : n); b.title = 'Class lists: ' + n; } }
+  function openClassPop(startNew) {
+    classPop = document.getElementById('classPop');
+    ['bgpop', 'barpop', 'acctPop'].forEach(function (id) { var p = document.getElementById(id); if (p) p.hidden = true; });
+    classPop.hidden = false; drawClassPop(startNew);
+  }
+  function drawClassPop(startNew) {
+    var c = ensureClasses(), keys = Object.keys(c.lists).sort();
+    var gm = (function () { try { return (JSON.parse(localStorage.getItem('sll-group-maker-v1')) || {}).lists || {}; } catch (e) { return {}; } })();
+    var gmNew = Object.keys(gm).filter(function (k) { return !(k in c.lists) && gm[k] && gm[k].names; });
+    var h = '<h3>Class lists</h3>';
+    if (keys.length && !startNew) {
+      h += '<select id="cpSel">' + keys.map(function (k) { return '<option' + (k === c.cur ? ' selected' : '') + '>' + esc(k) + '</option>'; }).join('') + '</select>' +
+        '<div class="row"><button class="dock-btn" data-a="new">+ New class</button><button class="dock-btn" data-a="rename">Rename</button><button class="dock-btn" data-a="del">Delete</button></div>' +
+        '<div id="cpName" hidden style="margin-top:6px"><input type="text" maxlength="40" placeholder="Class name, e.g. G3 ESL"><button class="dock-btn blue" data-a="nameok">Save name</button></div>' +
+        '<p class="small" style="margin:10px 0 4px;font-weight:700;color:var(--blue)">Students (one per line)</p><textarea id="cpNames" rows="6" spellcheck="false"></textarea>' +
+        '<p class="small" style="margin:8px 0 4px;font-weight:700;color:var(--blue)">Away today? Tap a name</p><div id="cpAway" class="sll-chips"></div>';
+    } else {
+      h += '<p>Type a class name, then add your students.</p><input type="text" id="cpNew" maxlength="40" placeholder="Class name, e.g. G3 ESL"><button class="dock-btn blue" data-a="create">Create class</button>' + (keys.length ? '<button class="dock-btn" data-a="cancel">Cancel</button>' : '');
+    }
+    if (gmNew.length) h += '<button class="dock-btn" data-a="import">⬇ Import ' + gmNew.length + ' list' + (gmNew.length > 1 ? 's' : '') + ' from Group Maker</button>';
+    h += '<p class="small">Used by the Name picker, Groups, Points and Feelings check-in. Tip: first names only.</p>';
+    classPop.innerHTML = h;
+    var q = function (s) { return classPop.querySelector(s); };
+    if (q('#cpNames')) {
+      var ta = q('#cpNames'); ta.value = c.lists[c.cur] || '';
+      var t = null; ta.oninput = function () { c.lists[c.cur] = ta.value; clearTimeout(t); t = setTimeout(function () { classChanged(); drawAway(); }, 300); };
+      q('#cpSel').onchange = function () { c.cur = this.value; classChanged(); drawClassPop(); };
+      drawAway();
+    }
+    function drawAway() {
+      var box = q('#cpAway'); if (!box) return; box.innerHTML = '';
+      var names = classNames();
+      if (!names.length) { box.innerHTML = '<span class="small">Add names above.</span>'; return; }
+      names.forEach(function (n) {
+        var b = el('button', 'sll-chip' + (isAway(n) ? ' absent' : ''), esc(n)); b.type = 'button';
+        b.onclick = function () { var a = c.absent.names, i = a.indexOf(n); if (i > -1) a.splice(i, 1); else a.push(n); classChanged(); drawAway(); };
+        box.appendChild(b);
+      });
+    }
+    var mode = '';
+    classPop.onclick = function (e) {
+      var b = e.target.closest('button[data-a]'); if (!b) return; var a = b.dataset.a;
+      if (a === 'new') { drawClassPop(true); return; }
+      if (a === 'cancel') { drawClassPop(); return; }
+      if (a === 'create') {
+        var v = (q('#cpNew').value || '').trim().slice(0, 40); if (!v) { q('#cpNew').focus(); return; }
+        if (!(v in c.lists)) c.lists[v] = ''; c.cur = v; classChanged(); drawClassPop(); setTimeout(function () { var x = q('#cpNames'); if (x) x.focus(); }, 0); return;
+      }
+      if (a === 'rename') { mode = 'rename'; q('#cpName').hidden = false; q('#cpName input').value = c.cur; q('#cpName input').focus(); return; }
+      if (a === 'nameok') {
+        var nv = q('#cpName input').value.trim().slice(0, 40); if (!nv || nv === c.cur) { q('#cpName').hidden = true; return; }
+        if (nv in c.lists) { q('#cpName input').select(); return; }
+        c.lists[nv] = c.lists[c.cur]; delete c.lists[c.cur]; c.cur = nv; classChanged(); drawClassPop(); return;
+      }
+      if (a === 'del') {
+        if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Tap again'; setTimeout(function () { delete b.dataset.sure; b.textContent = 'Delete'; }, 2500); return; }
+        delete c.lists[c.cur]; c.cur = Object.keys(c.lists).sort()[0] || ''; classChanged(); drawClassPop(); return;
+      }
+      if (a === 'import') {
+        gmNew.forEach(function (k) { c.lists[k] = gm[k].names; });
+        if (!c.cur) c.cur = gmNew[0]; classChanged(); drawClassPop(); return;
+      }
+    };
+    var nn = q('#cpNew'); if (nn) { nn.onkeydown = function (e) { if (e.key === 'Enter') q('[data-a=create]').click(); }; setTimeout(function () { nn.focus(); }, 0); }
+    var ni = q('#cpName input'); if (ni) ni.onkeydown = function (e) { if (e.key === 'Enter') q('[data-a=nameok]').click(); };
+  }
+
   // ---------- Name picker ----------
   function mountNames(body, wd, save) {
     var fill = el('div', 'fill', '<div class="n-name"></div><div class="n-sub"></div>');
-    var ta = el('textarea', 'n-edit'); ta.placeholder = 'Type or paste names, one per line'; ta.value = wd.data.names;
-    var mini = el('div', 'mini', '<button class="go" data-a="pick">Pick a name</button><button data-a="edit">Edit names</button><button data-a="rm">Don\'t repeat</button><button data-a="reset">Reset</button>');
-    body.appendChild(fill); body.appendChild(ta); body.appendChild(mini);
-    var nm = fill.querySelector('.n-name'), sub = fill.querySelector('.n-sub'), rm = mini.querySelector('[data-a=rm]');
-    var editing = !wd.data.names.trim(), spinT = null;
-    function names() { return wd.data.names.split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean); }
-    function pool() { var n = names(); return wd.data.remove ? n.filter(function (x) { return wd.data.used.indexOf(x) < 0; }) : n; }
+    var mini = el('div', 'mini');
+    body.appendChild(fill); body.appendChild(mini);
+    var nm = fill.querySelector('.n-name'), sub = fill.querySelector('.n-sub'), spinT = null;
+    wd.data.used = wd.data.used || [];
+    function pool() { var p = presentNames(); return wd.data.remove ? p.filter(function (x) { return wd.data.used.indexOf(x) < 0; }) : p; }
+    function bar() {
+      mini.innerHTML = '';
+      mini.appendChild(classSelect(function () { wd.data.used = []; nm.textContent = ''; }));
+      mini.insertAdjacentHTML('beforeend', '<button class="go" data-a="pick">Pick a name</button><button data-a="rm">Don\'t repeat</button><button data-a="reset">Reset</button><button data-a="edit">Edit class</button>');
+      mini.querySelector('[data-a=rm]').classList.toggle('on', !!wd.data.remove);
+    }
     function view() {
-      ta.style.display = editing ? '' : 'none'; fill.style.display = editing ? 'none' : '';
-      mini.querySelector('[data-a=edit]').textContent = editing ? 'Done' : 'Edit names';
-      rm.classList.toggle('on', wd.data.remove);
-      var n = names().length, p = pool().length;
-      if (!nm.textContent) nm.textContent = n ? 'Ready!' : 'Add names';
-      sub.textContent = n ? (wd.data.remove ? p + ' of ' + n + ' left' : n + ' names') : '';
+      var n = presentNames().length, all = classNames().length, p = pool().length;
+      if (!nm.textContent || nm.textContent === 'Add a class' || nm.textContent === 'Ready!') nm.textContent = all ? 'Ready!' : 'Add a class';
+      var away = all - n;
+      sub.textContent = all ? (wd.data.remove ? p + ' of ' + n + ' left' : n + ' students') + (away ? ' · ' + away + ' away' : '') : 'Tap Edit class to add names';
+      var rm = mini.querySelector('[data-a=rm]'); if (rm) rm.classList.toggle('on', !!wd.data.remove);
     }
     mini.onclick = function (e) {
       var b = e.target.closest('button'); if (!b) return;
       var a = b.dataset.a;
-      if (a === 'edit') { editing = !editing; if (!editing) { wd.data.names = ta.value; wd.data.used = []; nm.textContent = ''; save(); } }
+      if (a === 'edit') { openClassPop(!Object.keys(ensureClasses().lists).length); return; }
       if (a === 'rm') { wd.data.remove = !wd.data.remove; wd.data.used = []; save(); }
       if (a === 'reset') { wd.data.used = []; nm.textContent = 'Ready!'; save(); }
       if (a === 'pick') {
-        if (editing) { wd.data.names = ta.value; editing = false; wd.data.used = []; save(); }
-        var p = pool();
-        if (!p.length) { nm.textContent = names().length ? 'Everyone picked!' : 'Add names'; view(); return; }
-        clearInterval(spinT); var k = 0, all = names();
+        var p = pool(), all = presentNames();
+        if (!p.length) { nm.textContent = all.length ? 'Everyone picked!' : 'Add a class'; view(); if (!all.length) openClassPop(!Object.keys(ensureClasses().lists).length); return; }
+        clearInterval(spinT); var k = 0;
         nm.classList.add('spin');
         spinT = setInterval(function () {
           nm.textContent = all[Math.floor(Math.random() * all.length)];
@@ -585,9 +827,68 @@ button, select, input, textarea { font: inherit; }
       }
       view();
     };
-    ta.addEventListener('input', function () { wd.data.names = ta.value; save(); });
-    view();
-    return function () { clearInterval(spinT); };
+    var unsub = onClassChange(function () { bar(); view(); });
+    bar(); view();
+    return function () { clearInterval(spinT); unsub(); };
+  }
+
+  // ---------- Groups (from the class list) ----------
+  function mountGroups(body, wd, save) {
+    var D = wd.data;
+    var out = el('div', 'gr');
+    var mini = el('div', 'mini');
+    body.appendChild(out); body.appendChild(mini);
+    function bar() {
+      mini.innerHTML = '';
+      mini.appendChild(classSelect(function () { D.groups = []; show(); }));
+      mini.insertAdjacentHTML('beforeend', '<button data-a="mode">' + (D.mode === 'size' ? 'Groups of' : 'Groups:') + '</button><button data-a="minus">−</button><span class="gr-n">' + D.n + '</span><button data-a="plus">+</button><button class="go" data-a="make">Make groups</button><button data-a="send">Send to Points</button>');
+    }
+    function count(n) { return D.mode === 'size' ? Math.max(1, Math.round(n / D.n)) : Math.min(D.n, Math.max(1, n)); }
+    function make() {
+      var names = presentNames().slice();
+      for (var i = names.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = names[i]; names[i] = names[j]; names[j] = t; }
+      var g = count(names.length), gs = []; for (var k = 0; k < g; k++) gs.push([]);
+      names.forEach(function (n, i) { gs[i % g].push(n); });
+      D.groups = names.length ? gs : [];
+    }
+    function show() {
+      out.innerHTML = '';
+      if (!D.groups || !D.groups.length) {
+        out.innerHTML = '<div class="gr-msg">' + (classNames().length ? presentNames().length + ' students in <b>' + esc(classLabel()) + '</b>.<br>Press Make groups.' : 'Add a class first: tap the class menu below.') + '</div>';
+        return;
+      }
+      D.groups.forEach(function (g, i) {
+        var c = el('div', 'gr-card'); c.style.setProperty('--gc', TEAM_COLS[i % 6][1]);
+        c.innerHTML = '<b>' + esc(TEAM_COLS[i % 6][0].replace(' Team', '')) + (i >= 6 ? ' ' + (Math.floor(i / 6) + 1) : '') + '</b><span>' + g.map(esc).join('<br>') + '</span>';
+        out.appendChild(c);
+      });
+    }
+    mini.onclick = function (e) {
+      var b = e.target.closest('button'); if (!b) return; var a = b.dataset.a;
+      if (a === 'mode') D.mode = D.mode === 'size' ? 'groups' : 'size';
+      if (a === 'minus') D.n = Math.max(D.mode === 'size' ? 2 : 2, D.n - 1);
+      if (a === 'plus') D.n = Math.min(D.mode === 'size' ? 10 : 8, D.n + 1);
+      if (a === 'make') { if (!classNames().length) { openClassPop(!Object.keys(ensureClasses().lists).length); return; } make(); beep(1); }
+      if (a === 'send') { sendToPoints(D.groups || []); return; }
+      save(); bar(); show();
+    };
+    var unsub = onClassChange(function () { var cn = classNames(); if ((D.groups || []).some(function (g) { return g.some(function (n) { return cn.indexOf(n) < 0; }); })) D.groups = []; bar(); show(); });
+    bar(); show();
+    return unsub;
+  }
+  function sendToPoints(groups) {
+    if (!groups.length) return;
+    var teams = groups.slice(0, 6).map(function (g, i) { return { n: TEAM_COLS[i][0], c: TEAM_COLS[i][1], p: 0, m: g.slice() }; });
+    var pw = state.widgets.filter(function (w) { return w.type === 'points'; })[0];
+    if (pw) { pw.data.teams = teams; rerender(pw.id); live[pw.id].el.style.zIndex = ++zTop; }
+    else { addWidget('points'); pw = state.widgets[state.widgets.length - 1]; pw.data.teams = teams; rerender(pw.id); }
+    save();
+  }
+  function rerender(id) {
+    var wd = state.widgets.filter(function (w) { return w.id === id; })[0]; if (!wd || !live[id]) return;
+    var z = live[id].el.style.zIndex;
+    if (live[id].cleanup) live[id].cleanup(); live[id].el.remove(); delete live[id];
+    render(wd); live[id].el.style.zIndex = z || ++zTop;
   }
 
   // ---------- Noise meter ----------
@@ -854,38 +1155,60 @@ button, select, input, textarea { font: inherit; }
   // ---------- Feelings check-in ----------
   var FEELINGS = [['😄', 'happy'], ['🙂', 'calm'], ['🤩', 'excited'], ['😴', 'tired'], ['😢', 'sad'], ['😟', 'worried'], ['😠', 'angry'], ['🤒', 'sick']];
   function mountFeelings(body, wd, save) {
-    var grid = el('div', 'fe-grid'), big = el('div', 'fill', '<div class="fe-big"></div><div class="fe-say"></div>');
-    var mini = el('div', 'mini', '<button data-a="back">◀ All feelings</button><button data-a="mode">Class count</button><button data-a="reset">Reset count</button>');
-    body.appendChild(grid); body.appendChild(big); body.appendChild(mini);
+    var D = wd.data; D.who = D.who || {};
+    var chips = el('div', 'fe-names'), grid = el('div', 'fe-grid'), big = el('div', 'fill', '<div class="fe-big"></div><div class="fe-say"></div>');
+    var mini = el('div', 'mini', '<button data-a="back">◀ All feelings</button><button data-m="say">Say it</button><button data-m="count">Class count</button><button data-m="names">Check-in</button><button data-a="reset">Reset</button>');
+    body.appendChild(chips); body.appendChild(grid); body.appendChild(big); body.appendChild(mini);
+    var picked = null;
     function show() {
-      var count = wd.data.mode === 'count';
-      mini.querySelector('[data-a=mode]').classList.toggle('on', count);
-      mini.querySelector('[data-a=reset]').style.display = count ? '' : 'none';
-      mini.querySelector('[data-a=back]').style.display = wd.data.sel != null && !count ? '' : 'none';
-      var showBig = wd.data.sel != null && !count;
+      var m = D.mode || 'say';
+      mini.querySelectorAll('[data-m]').forEach(function (b) { b.classList.toggle('on', b.dataset.m === m); });
+      mini.querySelector('[data-a=reset]').style.display = m === 'say' ? 'none' : '';
+      mini.querySelector('[data-a=back]').style.display = D.sel != null && m === 'say' ? '' : 'none';
+      var showBig = D.sel != null && m === 'say';
       grid.style.display = showBig ? 'none' : ''; big.style.display = showBig ? '' : 'none';
+      chips.style.display = m === 'names' ? '' : 'none';
       if (showBig) {
-        var f = FEELINGS[wd.data.sel];
+        var f = FEELINGS[D.sel];
         big.querySelector('.fe-big').textContent = f[0];
         big.querySelector('.fe-say').innerHTML = 'I feel <u>' + f[1] + '</u> because ' + frameHtml('___.');
         return;
       }
+      if (m === 'names') {
+        var names = presentNames(); chips.innerHTML = '';
+        if (!names.length) chips.innerHTML = '<span class="small" style="padding:4px">Add a class with 👥 Class to use check-in.</span>';
+        var done = 0;
+        names.forEach(function (n) {
+          var f = D.who[n] != null ? FEELINGS[D.who[n]] : null; if (f) done++;
+          var b = el('button', 'sll-chip' + (picked === n ? ' pick' : '') + (f ? ' done' : ''), (f ? f[0] + ' ' : '') + esc(n)); b.type = 'button';
+          b.onclick = function () { picked = picked === n ? null : n; show(); };
+          chips.appendChild(b);
+        });
+        if (names.length) chips.insertAdjacentHTML('afterbegin', '<span class="fe-left">' + (picked ? 'Now tap how <b>' + esc(picked) + '</b> feels' : done + ' of ' + names.length + ' checked in · tap your name') + '</span>');
+      }
       grid.innerHTML = '';
       FEELINGS.forEach(function (f, i) {
-        var c = wd.data.counts[i] || 0;
-        var b = el('button', '', '<span class="e">' + f[0] + '</span><span class="l">' + f[1] + '</span>' + (count && c ? '<span class="c">' + c + '</span>' : ''));
-        b.onclick = function () { if (count) wd.data.counts[i] = c + 1; else wd.data.sel = i; save(); show(); };
+        var c = m === 'count' ? (D.counts[i] || 0) : m === 'names' ? Object.keys(D.who).filter(function (k) { return D.who[k] === i && presentNames().indexOf(k) > -1; }).length : 0;
+        var b = el('button', '', '<span class="e">' + f[0] + '</span><span class="l">' + f[1] + '</span>' + (m !== 'say' && c ? '<span class="c">' + c + '</span>' : ''));
+        b.onclick = function () {
+          if (m === 'count') D.counts[i] = c + 1;
+          else if (m === 'names') { if (!picked) return; D.who[picked] = i; picked = null; beep(1); }
+          else D.sel = i;
+          save(); show();
+        };
         grid.appendChild(b);
       });
     }
     mini.onclick = function (e) {
       var b = e.target.closest('button'); if (!b) return;
-      if (b.dataset.a === 'back') wd.data.sel = null;
-      if (b.dataset.a === 'mode') { wd.data.mode = wd.data.mode === 'count' ? 'say' : 'count'; wd.data.sel = null; }
-      if (b.dataset.a === 'reset') wd.data.counts = {};
+      if (b.dataset.a === 'back') D.sel = null;
+      if (b.dataset.m) { D.mode = b.dataset.m; D.sel = null; picked = null; }
+      if (b.dataset.a === 'reset') { if ((D.mode || 'say') === 'names') D.who = {}; else D.counts = {}; picked = null; }
       save(); show();
     };
+    var unsub = onClassChange(show);
     show();
+    return unsub;
   }
 
   // ---------- Dice ----------
@@ -1058,7 +1381,7 @@ button, select, input, textarea { font: inherit; }
       wd.data.teams.forEach(function (t, i) {
         var c = el('div', 'tp-team'); c.style.setProperty('--tc', t.c);
         var lead = max > 0 && t.p === max;
-        c.innerHTML = (lead ? '<span class="tp-crown">👑</span>' : '') + '<div class="tp-name" contenteditable="true" spellcheck="false"></div><div class="tp-score' + (popI === i ? ' tp-pop' : '') + '">' + t.p + '</div><div class="tp-btns"><button data-d="-1" aria-label="Minus one">−1</button><button data-d="1" aria-label="Plus one">+1</button></div>';
+        c.innerHTML = (lead ? '<span class="tp-crown">👑</span>' : '') + '<div class="tp-name" contenteditable="true" spellcheck="false"></div>' + (t.m && t.m.length ? '<div class="tp-m">' + t.m.map(esc).join(', ') + '</div>' : '') + '<div class="tp-score' + (popI === i ? ' tp-pop' : '') + '">' + t.p + '</div><div class="tp-btns"><button data-d="-1" aria-label="Minus one">−1</button><button data-d="1" aria-label="Plus one">+1</button></div>';
         var nm = c.querySelector('.tp-name'); nm.textContent = t.n;
         nm.oninput = function () { t.n = nm.textContent.trim() || TEAM_COLS[i % 6][0]; save(); };
         nm.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); nm.blur(); } };
@@ -1688,6 +2011,247 @@ button, select, input, textarea { font: inherit; }
     return function () { if (drag && drag.ghost) drag.ghost.remove(); };
   }
 
+  // ---------- File storage on this device (IndexedDB) ----------
+  var FILE_DB = null;
+  function fileDb() {
+    if (FILE_DB) return FILE_DB;
+    FILE_DB = new Promise(function (res, rej) {
+      try {
+        var r = indexedDB.open('sll-classroom-screen-files', 1);
+        r.onupgradeneeded = function () { r.result.createObjectStore('files'); };
+        r.onsuccess = function () { res(r.result); };
+        r.onerror = function () { rej(r.error); };
+      } catch (e) { rej(e); }
+    });
+    return FILE_DB;
+  }
+  function filePut(key, val) { return fileDb().then(function (db) { return new Promise(function (res, rej) { var t = db.transaction('files', 'readwrite'); t.objectStore('files').put(val, key); t.oncomplete = res; t.onerror = function () { rej(t.error); }; }); }); }
+  function fileGet(key) { return fileDb().then(function (db) { return new Promise(function (res) { var q = db.transaction('files').objectStore('files').get(key); q.onsuccess = function () { res(q.result || null); }; q.onerror = function () { res(null); }; }); }).catch(function () { return null; }); }
+  function fileDel(key) { return fileDb().then(function (db) { db.transaction('files', 'readwrite').objectStore('files').delete(key); }).catch(function () {}); }
+
+  // ---------- pdf.js (loaded only when a PDF is opened) ----------
+  var pdfjsP = null;
+  function loadPdfjs() {
+    if (!pdfjsP) pdfjsP = import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs').then(function (m) {
+      m.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs';
+      return m;
+    });
+    return pdfjsP;
+  }
+
+  // ---------- Book / PDF / picture viewer ----------
+  function mountViewer(body, wd, save, head) {
+    var D = wd.data;
+    var area = el('div', 'vw');
+    var mini = el('div', 'mini');
+    mini.innerHTML = '<label class="vw-pick">📂 Open<input type="file" accept=".html,.htm,.pdf,image/*,application/pdf,text/html" hidden></label>' +
+      '<span class="vw-name"></span><button data-a="prev" hidden>◀</button><span class="vw-page" hidden></span><button data-a="next" hidden>▶</button>' +
+      '<button data-a="focus" class="go">' + (wd.prev ? '⤡ Back' : '⤢ Focus') + '</button><button data-a="close" hidden>Close file</button>';
+    body.appendChild(area); body.appendChild(mini);
+    var fileIn = mini.querySelector('input'), nameEl = mini.querySelector('.vw-name'), pageEl = mini.querySelector('.vw-page');
+    var prevB = mini.querySelector('[data-a=prev]'), nextB = mini.querySelector('[data-a=next]'), closeB = mini.querySelector('[data-a=close]');
+    var url = null, pdf = null, page = D.page || 1, rendering = false, ro = null, renderT = null;
+
+    function empty(msg) {
+      area.innerHTML = '<label class="vw-empty"><span class="big">📚</span><b>' + (msg ? esc(msg) : 'Open a flipbook, PDF or picture') + '</b>' +
+        '<small>Choose a flipbook made with the Flipbook Maker, a PDF, or a picture from this device.</small><input type="file" accept=".html,.htm,.pdf,image/*,application/pdf,text/html" hidden></label>';
+      area.querySelector('input').onchange = onFile;
+      nameEl.textContent = ''; [prevB, nextB, pageEl, closeB].forEach(function (x) { x.hidden = true; });
+    }
+    function cleanup() { if (url) URL.revokeObjectURL(url); url = null; pdf = null; if (ro) { ro.disconnect(); ro = null; } }
+
+    function show(rec) {
+      cleanup();
+      var blob = rec.blob, type = rec.type || blob.type || '', name = rec.name || 'file';
+      nameEl.textContent = name; nameEl.title = name; closeB.hidden = false;
+      if (/pdf/i.test(type) || /\.pdf$/i.test(name)) return showPdf(blob);
+      [prevB, nextB, pageEl].forEach(function (x) { x.hidden = true; });
+      url = URL.createObjectURL(blob);
+      if (/^image\//.test(type)) { area.innerHTML = '<img alt="">'; area.querySelector('img').src = url; return; }
+      // Flipbook or other HTML page, in a sandbox so it can't touch this page
+      var f = document.createElement('iframe');
+      f.setAttribute('sandbox', 'allow-scripts allow-popups allow-downloads allow-modals');
+      f.setAttribute('allow', 'fullscreen');
+      f.title = name; f.src = url;
+      area.innerHTML = ''; area.appendChild(f);
+    }
+
+    function showPdf(blob) {
+      area.innerHTML = '<div class="vw-empty" style="border:0;cursor:default"><b>Opening PDF…</b></div>';
+      loadPdfjs().then(function (pdfjs) {
+        return blob.arrayBuffer().then(function (buf) { return pdfjs.getDocument({ data: buf }).promise; });
+      }).then(function (doc) {
+        pdf = doc; page = Math.min(Math.max(1, page), pdf.numPages);
+        area.innerHTML = ''; area.appendChild(el('canvas'));
+        [prevB, nextB, pageEl].forEach(function (x) { x.hidden = false; });
+        renderPage();
+        if (window.ResizeObserver) { ro = new ResizeObserver(function () { clearTimeout(renderT); renderT = setTimeout(renderPage, 120); }); ro.observe(area); }
+      }).catch(function () { empty('Couldn\'t open this PDF. Check your internet connection, or try another file.'); });
+    }
+    function renderPage() {
+      if (!pdf || rendering) return;
+      var cv = area.querySelector('canvas'); if (!cv) return;
+      rendering = true;
+      pdf.getPage(page).then(function (p) {
+        var r = area.getBoundingClientRect(), v1 = p.getViewport({ scale: 1 });
+        var scale = Math.max(0.1, Math.min(r.width / v1.width, r.height / v1.height));
+        var dpr = Math.min(window.devicePixelRatio || 1, 2), vp = p.getViewport({ scale: scale * dpr });
+        cv.width = Math.floor(vp.width); cv.height = Math.floor(vp.height);
+        cv.style.width = Math.floor(vp.width / dpr) + 'px'; cv.style.height = Math.floor(vp.height / dpr) + 'px';
+        return p.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
+      }).then(function () {
+        rendering = false; pageEl.textContent = page + ' / ' + pdf.numPages;
+        prevB.disabled = page <= 1; nextB.disabled = page >= pdf.numPages;
+      }, function () { rendering = false; });
+    }
+    function go(d) { if (!pdf) return; var n = Math.min(Math.max(1, page + d), pdf.numPages); if (n === page) return; page = D.page = n; save(); renderPage(); }
+
+    function onFile(e) {
+      var f = e.target.files && e.target.files[0]; if (!f) return;
+      e.target.value = '';
+      var rec = { name: f.name, type: f.type, blob: f };
+      D.name = f.name; D.page = page = 1; save();
+      show(rec);
+      filePut('v-' + wd.id, rec).catch(function () {});
+    }
+    fileIn.onchange = onFile;
+    mini.onclick = function (e) {
+      var b = e.target.closest('button'); if (!b) return; var a = b.dataset.a;
+      if (a === 'prev') go(-1);
+      if (a === 'next') go(1);
+      if (a === 'focus') toggleFocus(wd.id);
+      if (a === 'close') { cleanup(); fileDel('v-' + wd.id); D.name = ''; D.page = 1; save(); empty(); }
+    };
+    // keyboard arrows for PDFs when this widget is focused
+    function onKey(e) {
+      if (!pdf || !live[wd.id] || !live[wd.id].el.classList.contains('focused')) return;
+      if (e.key === 'ArrowRight' || e.key === 'PageDown') go(1);
+      if (e.key === 'ArrowLeft' || e.key === 'PageUp') go(-1);
+    }
+    document.addEventListener('keydown', onKey);
+
+    if (D.name) {
+      area.innerHTML = '<div class="vw-empty" style="border:0;cursor:default"><b>Opening…</b></div>';
+      fileGet('v-' + wd.id).then(function (rec) { if (rec && rec.blob) show(rec); else empty('Open "' + D.name + '" again'); });
+    } else empty();
+    return function () { cleanup(); document.removeEventListener('keydown', onKey); };
+  }
+
+  // ---------- Weather ----------
+  var WX_PICK = [['☀️', 'sunny'], ['⛅', 'partly cloudy'], ['☁️', 'cloudy'], ['🌧️', 'rainy'], ['⛈️', 'stormy'], ['❄️', 'snowy'], ['🌫️', 'foggy'], ['💨', 'windy'], ['🌦️', 'showery'], ['🌈', 'rainbow']];
+  var WX_TEMPS = ['hot', 'warm', 'cool', 'cold', 'freezing'];
+  function wxFromCode(c, day) {
+    if (c === 0) return day ? ['☀️', 'sunny'] : ['🌙', 'clear'];
+    if (c === 1 || c === 2) return day ? ['⛅', 'partly cloudy'] : ['☁️', 'partly cloudy'];
+    if (c === 3) return ['☁️', 'cloudy'];
+    if (c === 45 || c === 48) return ['🌫️', 'foggy'];
+    if (c >= 51 && c <= 57) return ['🌦️', 'drizzly'];
+    if ((c >= 61 && c <= 67) || (c >= 80 && c <= 82)) return ['🌧️', 'rainy'];
+    if ((c >= 71 && c <= 77) || c === 85 || c === 86) return ['❄️', 'snowy'];
+    if (c >= 95) return ['⛈️', 'stormy'];
+    return ['🌤️', 'mixed'];
+  }
+  function wxTempWord(cDeg) { return cDeg >= 28 ? 'hot' : cDeg >= 20 ? 'warm' : cDeg >= 12 ? 'cool' : cDeg >= 3 ? 'cold' : 'freezing'; }
+  function mountWeather(body, wd, save) {
+    var D = wd.data;
+    var main = el('div', 'wx'), grid = el('div', 'wx-grid'), temps = el('div', 'wx-temps');
+    var mini = el('div', 'mini');
+    body.appendChild(main); body.appendChild(grid); body.appendChild(temps); body.appendChild(mini);
+    var live = null, err = '', loading = false, revealed = !D.guess, timer = null, searchRes = null, editing = !D.city;
+
+    function fmtT(c) { return D.unit === 'F' ? Math.round(c * 9 / 5 + 32) + '°F' : Math.round(c) + '°C'; }
+    function bar() {
+      mini.innerHTML = '<button data-m="live">Live</button><button data-m="pick">Choose</button>' +
+        (D.mode === 'live' ? '<button data-a="unit">°C / °F</button><button data-a="city">📍 City</button>' : '') +
+        '<button data-a="guess">Guess first</button>' + (D.guess ? '<button class="go" data-a="reveal">' + (revealed ? 'Hide' : 'Reveal') + '</button>' : '') +
+        '<button data-a="say" title="Read aloud">🔊</button>';
+      mini.querySelectorAll('[data-m]').forEach(function (b) { b.classList.toggle('on', b.dataset.m === D.mode); });
+      mini.querySelector('[data-a=guess]').classList.toggle('on', !!D.guess);
+    }
+    function sentence() {
+      if (D.mode === 'live') {
+        if (!live) return '';
+        var w = wxFromCode(live.code, live.day), t = wxTempWord(live.temp);
+        return 'Today it is <u>' + w[1] + '</u>' + (live.wind >= 30 ? ' and <u>windy</u>' : '') + '. It is <u>' + t + '</u>.';
+      }
+      var p = D.pick != null ? WX_PICK[D.pick] : null;
+      if (!p) return 'What is the weather like today?';
+      var s = p[1] === 'rainbow' ? 'Today there is a <u>rainbow</u>!' : 'Today it is <u>' + p[1] + '</u>';
+      if (p[1] !== 'rainbow') s += D.temp ? ' and <u>' + D.temp + '</u>.' : '.';
+      return s;
+    }
+    function show() {
+      bar();
+      grid.style.display = temps.style.display = D.mode === 'pick' ? '' : 'none';
+      main.classList.toggle('compact', D.mode === 'pick');
+      if (D.mode === 'pick') {
+        grid.innerHTML = ''; WX_PICK.forEach(function (p, i) { var b = el('button', D.pick === i ? 'on' : '', '<span>' + p[0] + '</span>' + p[1]); b.onclick = function () { D.pick = i; save(); show(); }; grid.appendChild(b); });
+        temps.innerHTML = ''; WX_TEMPS.forEach(function (t) { var b = el('button', D.temp === t ? 'on' : '', t); b.onclick = function () { D.temp = D.temp === t ? '' : t; save(); show(); }; temps.appendChild(b); });
+        var p = D.pick != null ? WX_PICK[D.pick] : ['🤔', ''];
+        main.innerHTML = (D.guess && !revealed && D.pick != null ? '<div class="wx-hidden">❓</div><div class="wx-say">What is the weather like today?</div>' : '<div class="wx-icon">' + p[0] + '</div><div class="wx-say">' + sentence() + '</div>');
+        return;
+      }
+      if (editing) {
+        main.innerHTML = '<div class="wx-say" style="font-size:min(5cqw,9cqh)">Where is your school?</div><div class="wx-city"><input type="text" placeholder="City, e.g. Seoul" value="' + esc(D.city || '') + '"><button>Find</button></div><div class="wx-res"></div>' + (err ? '<div class="wx-more" style="color:#c0392b">' + esc(err) + '</div>' : '');
+        var inp = main.querySelector('input'), res = main.querySelector('.wx-res');
+        var find = function () { var q = inp.value.trim(); if (q) search(q, res); };
+        main.querySelector('button').onclick = find; inp.onkeydown = function (e) { if (e.key === 'Enter') find(); };
+        if (searchRes) drawRes(res);
+        setTimeout(function () { inp.focus(); }, 0);
+        return;
+      }
+      if (loading && !live) { main.innerHTML = '<div class="wx-more">Getting the weather…</div>'; return; }
+      if (!live) { main.innerHTML = '<div class="wx-more" style="color:#c0392b">' + esc(err || 'No weather yet.') + '</div>'; return; }
+      var w = wxFromCode(live.code, live.day);
+      if (D.guess && !revealed) { main.innerHTML = '<div class="wx-hidden">❓</div><div class="wx-say">What is the weather like today?</div><div class="wx-more">' + esc(D.city) + '</div>'; return; }
+      main.innerHTML = '<div class="wx-icon">' + w[0] + '</div><div class="wx-say">' + sentence() + '</div>' +
+        '<div class="wx-temp">' + fmtT(live.temp) + ' <span style="color:var(--muted);font-weight:600">· high ' + fmtT(live.hi) + ', low ' + fmtT(live.lo) + '</span></div>' +
+        '<div class="wx-more">📍 ' + esc(D.city) + (live.wind >= 30 ? ' · 💨 windy' : '') + '</div>';
+    }
+    function drawRes(res) {
+      res.innerHTML = '';
+      if (!searchRes.length) { res.innerHTML = '<div class="wx-more">No places found. Try another spelling.</div>'; return; }
+      searchRes.forEach(function (r) {
+        var b = el('button', '', esc(r.name + (r.admin1 ? ', ' + r.admin1 : '') + (r.country ? ', ' + r.country : '')));
+        b.onclick = function () { D.city = r.name + (r.country_code ? ', ' + r.country_code : ''); D.lat = r.latitude; D.lon = r.longitude; editing = false; searchRes = null; err = ''; save(); fetchWx(); };
+        res.appendChild(b);
+      });
+    }
+    function search(q, res) {
+      res.innerHTML = '<div class="wx-more">Searching…</div>';
+      fetch('https://geocoding-api.open-meteo.com/v1/search?count=5&language=en&format=json&name=' + encodeURIComponent(q))
+        .then(function (r) { return r.json(); })
+        .then(function (j) { searchRes = j.results || []; drawRes(res); })
+        .catch(function () { res.innerHTML = '<div class="wx-more" style="color:#c0392b">Couldn\'t search. Check the internet connection.</div>'; });
+    }
+    function fetchWx() {
+      if (D.lat == null) { editing = true; show(); return; }
+      loading = true; show();
+      fetch('https://api.open-meteo.com/v1/forecast?latitude=' + D.lat + '&longitude=' + D.lon + '&current=temperature_2m,weather_code,wind_speed_10m,is_day&daily=temperature_2m_max,temperature_2m_min&forecast_days=1&timezone=auto')
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          var c = j.current || {};
+          live = { temp: c.temperature_2m, code: c.weather_code, wind: c.wind_speed_10m || 0, day: c.is_day !== 0, hi: j.daily.temperature_2m_max[0], lo: j.daily.temperature_2m_min[0] };
+          loading = false; err = ''; show();
+        })
+        .catch(function () { loading = false; err = 'Couldn\'t get the weather. Check the internet connection.'; show(); });
+    }
+    mini.onclick = function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.m) { D.mode = b.dataset.m; revealed = !D.guess; if (D.mode === 'live' && !live) fetchWx(); }
+      var a = b.dataset.a;
+      if (a === 'unit') D.unit = D.unit === 'F' ? 'C' : 'F';
+      if (a === 'city') { editing = true; searchRes = null; }
+      if (a === 'guess') { D.guess = !D.guess; revealed = !D.guess; }
+      if (a === 'reveal') revealed = !revealed;
+      if (a === 'say') { var t = main.querySelector('.wx-say'); if (t) speak(t.textContent, 0.85); return; }
+      save(); show();
+    };
+    if (D.mode === 'live' && D.lat != null) fetchWx(); else show();
+    timer = setInterval(function () { if (D.mode === 'live' && D.lat != null) fetchWx(); }, 30 * 60 * 1000);
+    return function () { clearInterval(timer); };
+  }
+
   // ---------- Note ----------
   var NOTE_COLORS = ['#fff6c7', '#ffe0e6', '#dff3e4', '#dceeff', '#ffffff'];
   function mountNote(body, wd, save) {
@@ -1703,14 +2267,48 @@ button, select, input, textarea { font: inherit; }
 
   // ---------- dock ----------
   document.querySelectorAll('[data-add]').forEach(function (b) { b.onclick = function () { addWidget(b.dataset.add); }; });
+  document.getElementById('classBtn').onclick = function (e) { e.stopPropagation(); var cp = document.getElementById('classPop'); if (cp.hidden) openClassPop(!Object.keys(ensureClasses().lists).length); else cp.hidden = true; };
+  document.addEventListener('click', function (e) { var cp = document.getElementById('classPop'); if (!cp.hidden && !cp.contains(e.target) && e.target.id !== 'classBtn' && !e.target.closest('[data-a=edit]') && !e.target.closest('select') && document.body.contains(e.target)) cp.hidden = true; });
   var toolsBar = document.getElementById('tools');
-  toolsBar.addEventListener('wheel', function (e) { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { toolsBar.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+  var appEl = document.getElementById('app'), tPrev = document.getElementById('tPrev'), tNext = document.getElementById('tNext');
+  function vertical() { return appEl.classList.contains('dock-side'); }
+  toolsBar.addEventListener('wheel', function (e) { if (!vertical() && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { toolsBar.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+  function updateArrows() {
+    var v = vertical(), pos = v ? toolsBar.scrollTop : toolsBar.scrollLeft,
+        max = v ? toolsBar.scrollHeight - toolsBar.clientHeight : toolsBar.scrollWidth - toolsBar.clientWidth;
+    tPrev.textContent = v ? '▲' : '‹'; tNext.textContent = v ? '▼' : '›';
+    tPrev.hidden = pos <= 2; tNext.hidden = pos >= max - 2;
+  }
+  function page(dir) {
+    var v = vertical(), amt = (v ? toolsBar.clientHeight : toolsBar.clientWidth) * 0.8 * dir;
+    toolsBar.scrollBy(v ? { top: amt, behavior: 'smooth' } : { left: amt, behavior: 'smooth' });
+  }
+  tPrev.onclick = function () { page(-1); };
+  tNext.onclick = function () { page(1); };
+  toolsBar.addEventListener('scroll', updateArrows);
+  window.addEventListener('resize', updateArrows);
+  // Bar position (remembered on this device)
+  var DOCK_KEY = 'sll-classroom-screen-dock', barPop = document.getElementById('barpop');
+  function setDock(p) {
+    appEl.classList.remove('dock-left', 'dock-right', 'dock-side');
+    if (p === 'left' || p === 'right') appEl.classList.add('dock-side', 'dock-' + p);
+    try { localStorage.setItem(DOCK_KEY, p); } catch (e) {}
+    barPop.querySelectorAll('[data-pos]').forEach(function (b) { b.classList.toggle('on', b.dataset.pos === p); });
+    var h = document.getElementById('hint');
+    h.innerHTML = 'Add tools from the bar ' + (p === 'left' ? 'on the left' : p === 'right' ? 'on the right' : 'below') + '.<br><span style="font-weight:500;font-size:.9rem">Drag a tool by its top bar. Resize it from the corner.</span>';
+    toolsBar.scrollLeft = 0; toolsBar.scrollTop = 0;
+    setTimeout(function () { if (typeof refit === 'function') refit(); updateArrows(); }, 50);
+  }
+  barPop.addEventListener('click', function (e) { var b = e.target.closest('[data-pos]'); if (!b) return; setDock(b.dataset.pos); barPop.hidden = true; });
+  document.getElementById('barBtn').onclick = function (e) { e.stopPropagation(); pop.hidden = true; barPop.hidden = !barPop.hidden; };
+  document.addEventListener('click', function (e) { if (!barPop.hidden && !barPop.contains(e.target) && e.target.id !== 'barBtn') barPop.hidden = true; });
+  setDock((function () { try { return localStorage.getItem(DOCK_KEY) || 'bottom'; } catch (e) { return 'bottom'; } })());
   var pop = document.getElementById('bgpop');
   Object.keys(BGS).forEach(function (k) {
     var b = el('button'); b.className = 'bg-' + k; b.title = k; b.setAttribute('aria-label', k + ' background');
     b.onclick = function () { setBg(k); pop.hidden = true; }; pop.appendChild(b);
   });
-  document.getElementById('bgBtn').onclick = function (e) { e.stopPropagation(); pop.hidden = !pop.hidden; };
+  document.getElementById('bgBtn').onclick = function (e) { e.stopPropagation(); document.getElementById('barpop').hidden = true; pop.hidden = !pop.hidden; };
   document.addEventListener('click', function (e) { if (!pop.hidden && !pop.contains(e.target)) pop.hidden = true; });
   function setBg(k) { stage.className = 'bg-' + k; state.bg = k; save(); }
 
@@ -1750,7 +2348,7 @@ button, select, input, textarea { font: inherit; }
     state.widgets.forEach(render);
   }
   setBg(state.bg && BGS[state.bg] ? state.bg : 'sky');
-  updateHint();
+  updateHint(); updateClassBtn();
   quiet = false;
   // ---------- Accounts and cloud saving (Supabase) ----------
   var SB_URL = 'https://fmalmeqcyhtrqllhkddu.supabase.co';
@@ -1773,9 +2371,10 @@ button, select, input, textarea { font: inherit; }
     Object.keys(live).forEach(function (id) { if (live[id].cleanup) live[id].cleanup(); live[id].el.remove(); });
     live = {};
     state = normalize(ns);
+    ensureClasses();
     state.widgets.forEach(render);
     setBg(state.bg && BGS[state.bg] ? state.bg : 'sky');
-    updateHint(); flush();
+    updateHint(); updateClassBtn(); flush();
     quiet = false;
   }
   function setCloud(s) {
@@ -1852,7 +2451,7 @@ button, select, input, textarea { font: inherit; }
       acctPop.innerHTML = '<h3>Save to your account</h3><p>Sign in to keep your classroom screen safe and use it on any computer.</p>' +
         '<button class="acct-google" data-a="google"><svg width="18" height="18" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Continue with Google</button>' +
         '<div class="acct-or">or</div><input type="email" id="acctEmail" placeholder="your@email.com" autocomplete="email"><button class="dock-btn blue" data-a="email">Email me a sign-in link</button>' +
-        '<p class="acct-msg" id="acctMsg"></p><p class="small">It\'s free. Tip: use students\' first names only in class lists.</p>';
+        '<p class="acct-msg" id="acctMsg"></p><p class="small">It\'s free. Tip: use students\' first names only in class lists. <a href="https://www.storylearninglab.com/privacy" target="_blank" rel="noopener">Privacy</a></p>';
       if (!SHOW_GOOGLE) { acctPop.querySelector('[data-a=google]').remove(); acctPop.querySelector('.acct-or').remove(); }
       else acctPop.querySelector('[data-a=google]').onclick = function () {
         sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: redirect } }).then(function (r) { if (r && r.error) showMsg(r.error.message, true); });
@@ -1884,7 +2483,7 @@ button, select, input, textarea { font: inherit; }
       h += '<p style="margin:6px 0">Your screen: <b>' + esc(cur ? cur.name : 'My classroom') + '</b></p>' +
         '<div class="acct-upsell">Want a different screen for each class? <a href="https://ko-fi.com/benteacher" target="_blank" rel="noopener">Become a founding supporter on Ko-fi ☕</a> and get Pro features.</div>';
     }
-    h += '<div class="acct-status"></div><p class="acct-msg" id="acctMsg"></p><button class="dock-btn" data-a="signout">Sign out</button>';
+    h += '<div class="acct-status"></div><p class="acct-msg" id="acctMsg"></p><button class="dock-btn" data-a="signout">Sign out</button><p class="small" style="margin:4px 0 0;text-align:center"><a href="https://www.storylearninglab.com/privacy" target="_blank" rel="noopener">Privacy</a></p>';
     acctPop.innerHTML = h;
     setCloud(cloudStatus);
     if (msg) showMsg(msg, true);
