@@ -1,0 +1,1964 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Story Learning Lab - Classroom Screen</title>
+<style>
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; overflow: hidden; }
+body {
+  --blue: #2b5b84; --blue-dark: #1f4666; --blue-soft: #eaf1f8;
+  --amber: #f5a623; --amber-dark: #d98d0b;
+  --ink: #1f2d3a; --muted: #5d6f80; --line: #d9e4ee;
+  font-family: 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+  color: var(--ink);
+}
+button, select, input, textarea { font: inherit; }
+
+#app { position: fixed; inset: 0; display: flex; flex-direction: column; }
+#stage { position: relative; flex: 1; overflow: hidden; transition: background .4s; isolation: isolate; z-index: 0; }
+.bg-sky { background: linear-gradient(160deg, #cfe6f7 0%, #eaf4fb 55%, #fdf3df 100%); }
+.bg-sunset { background: linear-gradient(160deg, #ffd9a8 0%, #ffb7a1 50%, #c9a6e8 100%); }
+.bg-forest { background: linear-gradient(160deg, #cfe8c9 0%, #e9f3d9 50%, #fff7d6 100%); }
+.bg-night { background: linear-gradient(160deg, #1d2b4a 0%, #2b4a74 60%, #3e6a8f 100%); }
+.bg-chalk { background: radial-gradient(circle at 30% 20%, #3c6b4f 0%, #24493a 70%); }
+.bg-paper { background: #f6f2e9 repeating-linear-gradient(0deg, transparent 0 34px, #dfe7f0 34px 35px); }
+.bg-plain { background: #f1f6fa; }
+
+#brand { position: absolute; left: 16px; top: 12px; display: flex; align-items: center; gap: 10px; z-index: 1; pointer-events: none; opacity: .9; }
+#brand .mark { width: 34px; height: 34px; border-radius: 10px; background: var(--blue); display: grid; place-items: center; }
+#brand .mark svg { width: 22px; height: 22px; }
+#brand b { font-size: 1rem; color: var(--blue); }
+.bg-night #brand b, .bg-chalk #brand b { color: #fff; }
+
+/* ---------- Widgets ---------- */
+.w { position: absolute; display: flex; flex-direction: column; background: #fff; border-radius: 18px; box-shadow: 0 10px 30px rgba(20, 45, 70, .18), 0 1px 0 rgba(255,255,255,.6) inset; overflow: hidden; min-width: 160px; min-height: 120px; touch-action: none; }
+.w-head { display: flex; align-items: center; gap: 6px; padding: 6px 8px 6px 12px; background: var(--wc, var(--blue)); color: #fff; cursor: grab; user-select: none; flex: none; }
+.w-head:active { cursor: grabbing; }
+.w-title { flex: 1; font-size: .85rem; font-weight: 700; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-x { width: 26px; height: 26px; border: 0; border-radius: 8px; background: rgba(255,255,255,.18); color: #fff; font-size: 1rem; line-height: 1; cursor: pointer; }
+.w-x:hover { background: rgba(255,255,255,.35); }
+.w-body { position: relative; flex: 1; min-height: 0; container-type: size; display: flex; flex-direction: column; }
+.w-resize { position: absolute; right: 0; bottom: 0; width: 22px; height: 22px; cursor: nwse-resize; touch-action: none; z-index: 2;
+  background: linear-gradient(135deg, transparent 0 55%, rgba(43,91,132,.35) 55% 62%, transparent 62% 72%, rgba(43,91,132,.35) 72% 79%, transparent 79%); }
+
+.mini { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; padding: 6px 8px 8px; flex: none; }
+.mini button, .mini select { border: 1px solid #c5d3df; background: #fff; color: var(--blue); border-radius: 9px; padding: 5px 9px; font-size: .8rem; font-weight: 700; cursor: pointer; }
+.mini button.on { background: var(--blue); color: #fff; border-color: var(--blue); }
+.mini button.go { background: var(--amber); border-color: var(--amber-dark); color: #2a1d00; }
+.fill { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; justify-content: safe center; overflow: hidden; text-align: center; padding: 4px 10px; }
+
+/* Timer */
+.t-ring { width: min(78cqw, 70cqh); aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(var(--amber) calc(var(--p, 1) * 360deg), #e6eef5 0); transition: background .3s; }
+.t-ring > div { width: 86%; aspect-ratio: 1; border-radius: 50%; background: #fff; display: grid; place-items: center; }
+.t-time { font-size: min(22cqw, 20cqh); font-weight: 800; color: var(--blue); font-variant-numeric: tabular-nums; line-height: 1; }
+.t-done .t-ring { animation: flash .5s steps(2) 6; }
+@keyframes flash { 50% { background: #ffcf7a; } }
+
+/* Names */
+.n-name { font-size: min(16cqw, 30cqh); font-weight: 800; color: var(--blue); line-height: 1.1; overflow-wrap: anywhere; }
+.n-name.spin { color: var(--muted); }
+.n-sub { font-size: min(5cqw, 9cqh); color: var(--muted); margin-top: 4px; }
+.n-edit { flex: 1; margin: 6px 8px 0; border: 1px solid #c5d3df; border-radius: 10px; padding: 8px; resize: none; font-size: .9rem; }
+
+/* Noise */
+.z-meter { width: 80%; height: min(26cqh, 60px); border-radius: 999px; background: #e6eef5; overflow: hidden; position: relative; }
+.z-bar { height: 100%; width: 0; background: linear-gradient(90deg, #3bb273, #f5c623 60%, #e5484d); background-size: var(--full, 100%) 100%; transition: width .08s linear; }
+.z-limit { position: absolute; top: -4px; bottom: -4px; width: 4px; background: var(--ink); border-radius: 2px; }
+.z-face { font-size: min(30cqw, 38cqh); line-height: 1; margin-bottom: 6px; }
+.z-msg { font-size: min(7cqw, 12cqh); font-weight: 800; color: var(--blue); margin-top: 8px; }
+.z-loud { background: #ffe1df !important; }
+.z-loud .z-msg { color: #c0392b; }
+.mini input[type=range] { width: 120px; accent-color: var(--blue); }
+
+/* Traffic light */
+.l-box { background: #26323e; border-radius: 22px; padding: 4% 6%; display: flex; flex-direction: column; gap: 5%; height: 82cqh; aspect-ratio: .42; max-width: 70cqw; justify-content: space-around; }
+.l-box button { width: 100%; aspect-ratio: 1; border-radius: 50%; border: 0; cursor: pointer; opacity: .22; transition: opacity .2s, box-shadow .2s; }
+.l-box button.on { opacity: 1; box-shadow: 0 0 22px 4px currentColor; }
+.l-red { background: #e5484d; color: #e5484d; } .l-amber { background: #f5a623; color: #f5a623; } .l-green { background: #30a46c; color: #30a46c; }
+.l-wrap { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6cqw; padding: 8px; }
+.l-label { font-size: min(9cqw, 12cqh); font-weight: 800; max-width: 45cqw; line-height: 1.1; }
+
+/* Work symbols */
+.s-icon { font-size: min(36cqw, 46cqh); line-height: 1.05; }
+.s-label { font-size: min(10cqw, 13cqh); font-weight: 800; color: var(--blue); }
+
+/* Clock */
+.c-time { font-size: min(20cqw, 27cqh); font-weight: 800; color: var(--blue); font-variant-numeric: tabular-nums; line-height: 1; }
+.c-date { font-size: min(6cqw, 9.5cqh); font-weight: 600; margin-top: 6px; }
+.c-more { font-size: min(4.6cqw, 7cqh); color: var(--muted); margin-top: 4px; line-height: 1.35; }
+
+/* Word of the day */
+.v-word { font-size: min(13cqw, 21cqh); font-weight: 800; color: var(--blue); line-height: 1.05; overflow-wrap: anywhere; }
+.v-def { font-size: min(5.6cqw, 9cqh); margin-top: 8px; max-width: 95%; line-height: 1.3; }
+.v-def.hide { filter: blur(8px); cursor: pointer; }
+.v-tag { font-size: min(4cqw, 7cqh); color: var(--muted); margin-top: 6px; }
+
+/* Sticky note */
+.note { flex: 1; padding: 12px 14px; outline: none; font-size: min(9cqw, 14cqh); font-weight: 600; line-height: 1.25; overflow: auto; white-space: pre-wrap; }
+.note:empty::before { content: 'Type here…'; color: rgba(0,0,0,.35); }
+
+/* ---------- Dock ---------- */
+/* Sentence frames */
+.f-frame { font-size: min(8.5cqw, 15cqh); font-weight: 700; line-height: 1.35; max-width: 96%; }
+.f-blank { display: inline-block; min-width: 2.6em; border-bottom: .12em solid var(--amber); margin: 0 .12em; transform: translateY(-.12em); }
+.f-set { font-size: min(4.2cqw, 7cqh); color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 6px; }
+.f-list { flex: 1; min-height: 0; overflow: auto; padding: 8px 14px; text-align: left; }
+.f-list div { font-size: min(5.4cqw, 9cqh); font-weight: 700; padding: 5px 0; border-bottom: 1px dashed var(--line); }
+.f-edit { flex: 1; margin: 6px 8px 0; border: 1px solid #c5d3df; border-radius: 10px; padding: 8px; resize: none; font-size: .9rem; }
+
+/* Timetable */
+.tt { flex: 1; min-height: 0; overflow: auto; padding: 6px 10px; }
+.tt-row { display: flex; align-items: center; gap: 10px; padding: 5px 10px; border-radius: 12px; margin-bottom: 4px; font-weight: 700; font-size: min(6cqw, 18px); cursor: pointer; }
+.tt-row .e { font-size: 1.5em; width: 1.4em; text-align: center; }
+.tt-row .tag { margin-left: auto; font-size: .62em; padding: 2px 8px; border-radius: 999px; font-weight: 800; text-transform: uppercase; }
+.tt-row.done { opacity: .38; }
+.tt-row.now { background: #fff1d6; outline: 3px solid var(--amber); font-size: min(8cqw, 26px); }
+.tt-row.now .tag { background: var(--amber); color: #2a1d00; }
+.tt-row.next { background: var(--blue-soft); }
+.tt-row.next .tag { background: var(--blue); color: #fff; }
+.tt-ed { flex: 1; min-height: 0; overflow: auto; padding: 6px 8px; }
+.tt-ed div { display: flex; gap: 5px; margin-bottom: 5px; }
+.tt-ed select { width: 54px; border: 1px solid #c5d3df; border-radius: 8px; font-size: 1.1rem; }
+.tt-ed input { flex: 1; min-width: 0; border: 1px solid #c5d3df; border-radius: 8px; padding: 5px 8px; }
+.tt-ed button { border: 0; background: #fbe9e7; color: #a1392b; border-radius: 8px; width: 30px; cursor: pointer; }
+
+/* Task list */
+.tk { flex: 1; min-height: 0; overflow: auto; padding: 6px 12px; }
+.tk-row { display: flex; align-items: center; gap: 10px; padding: 6px 4px; font-size: min(6.5cqw, 22px); font-weight: 700; cursor: pointer; border-bottom: 1px dashed var(--line); }
+.tk-row .n { flex: none; width: 1.6em; height: 1.6em; border-radius: 50%; background: var(--blue-soft); color: var(--blue); display: grid; place-items: center; font-size: .8em; }
+.tk-row.done { color: #8a99a8; text-decoration: line-through; }
+.tk-row.done .n { background: #30a46c; color: #fff; }
+.tk-sum { text-align: center; font-size: .85rem; font-weight: 700; color: var(--muted); padding: 2px 0; flex: none; }
+.tk-sum.all { color: #1e7d50; }
+
+/* Feelings */
+.fe-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 8px; }
+.fe-grid button { position: relative; border: 2px solid var(--line); background: #fff; border-radius: 14px; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2px; }
+.fe-grid button:hover { border-color: #d6336c; }
+.fe-grid .e { font-size: min(9cqw, 13cqh); line-height: 1.1; }
+.fe-grid .l { font-size: min(3.6cqw, 5.4cqh); font-weight: 700; color: var(--ink); }
+.fe-grid .c { position: absolute; top: -6px; right: -6px; min-width: 24px; height: 24px; border-radius: 12px; background: #d6336c; color: #fff; font-size: .8rem; font-weight: 800; display: grid; place-items: center; padding: 0 5px; }
+.fe-big { font-size: min(30cqw, 40cqh); line-height: 1.05; }
+.fe-say { font-size: min(8cqw, 12cqh); font-weight: 800; color: var(--blue); line-height: 1.3; }
+
+/* Dice */
+.d-row { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; gap: 5cqw; flex-wrap: wrap; padding: 8px; }
+.d-die { width: min(26cqw, 52cqh); aspect-ratio: 1; background: #fff; border: 3px solid #16879a; border-radius: 18%; box-shadow: 0 6px 0 #0f6573; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 8px; }
+.d-die i { width: 100%; height: 100%; border-radius: 50%; background: var(--ink); transform: scale(.72); visibility: hidden; }
+.d-die i.on { visibility: visible; }
+.d-roll .d-die, .d-roll .d-word { animation: shake .12s linear infinite; }
+@keyframes shake { 25% { transform: rotate(-8deg); } 75% { transform: rotate(8deg); } }
+.d-total { font-size: min(6cqw, 10cqh); font-weight: 800; color: var(--blue); text-align: center; flex: none; }
+.d-words { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 10px; align-items: center; }
+.d-word { background: #fff; border: 3px solid var(--dc); border-radius: 14px; box-shadow: 0 5px 0 var(--dc); padding: 8px 4px; text-align: center; min-height: 55%; display: flex; flex-direction: column; justify-content: center; }
+.d-word small { font-size: min(3cqw, 5cqh); font-weight: 800; text-transform: uppercase; color: var(--dc); }
+.d-word b { font-size: min(4.6cqw, 9cqh); line-height: 1.15; }
+.d-sent { flex: none; text-align: center; font-size: min(5cqw, 8cqh); font-weight: 700; color: var(--blue); padding: 0 10px; }
+
+/* Read aloud */
+.ra-text { font-size: min(8cqw, 14cqh); font-weight: 700; line-height: 1.35; max-width: 96%; overflow-wrap: anywhere; }
+.ra-text span { border-radius: 6px; padding: 0 2px; transition: background .1s; }
+.ra-text span.hl { background: #ffe08a; }
+.mini .rate.on { background: var(--blue); color: #fff; }
+
+/* Question of the day */
+.q-lvl { font-size: min(4cqw, 7cqh); font-weight: 800; text-transform: uppercase; letter-spacing: .05em; padding: 2px 10px; border-radius: 999px; color: #fff; margin-bottom: 8px; }
+.q-text { font-size: min(8cqw, 14cqh); font-weight: 800; color: var(--ink); line-height: 1.25; max-width: 96%; }
+.q-help { font-size: min(4.2cqw, 7cqh); color: var(--muted); margin-top: 8px; }
+
+/* Voice level */
+.vl-num { width: min(30cqw, 34cqh); aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: min(18cqw, 21cqh); font-weight: 800; }
+.vl-name { font-size: min(9cqw, 12cqh); font-weight: 800; margin-top: 6px; }
+.vl-desc { font-size: min(4.6cqw, 7cqh); color: var(--muted); }
+.mini .vl-b { width: 36px; height: 36px; padding: 0; border-radius: 50%; color: #fff; border: 3px solid transparent; font-size: .95rem; }
+.mini .vl-b.on { border-color: var(--ink); transform: scale(1.12); }
+
+/* Team points */
+.tp { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); grid-auto-rows: 1fr; gap: 8px; padding: 8px; }
+.tp-team { border-radius: 14px; background: var(--tc); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; padding: 4px; min-height: 0; position: relative; container-type: size; overflow: hidden; }
+.tp-name { font-weight: 800; font-size: clamp(10px, min(14cqh, 13cqw), 18px); white-space: nowrap; max-width: 100%; overflow: hidden; outline: none; text-align: center; border-radius: 6px; padding: 0 4px; }
+.tp-name:focus { background: rgba(255,255,255,.25); }
+.tp-score { font-size: min(42cqh, 40cqw); font-weight: 800; line-height: 1.05; cursor: pointer; user-select: none; }
+.tp-btns { display: flex; gap: 6px; }
+.tp-btns button { width: 34px; height: clamp(18px, 22cqh, 30px); font-size: clamp(11px, 13cqh, 16px) !important; border: 0; border-radius: 8px; background: rgba(255,255,255,.25); color: #fff; font-weight: 800; font-size: 1rem; cursor: pointer; }
+.tp-crown { position: absolute; top: 2px; right: 4px; font-size: clamp(12px, 16cqh, 22px); }
+.tp-pop { animation: pop .3s ease; }
+@keyframes pop { 50% { transform: scale(1.25); } }
+
+/* Drawing board */
+.db { flex: 1; min-height: 0; position: relative; background: #fff; cursor: crosshair; }
+.db canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+.mini .pc { width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 1px #c5d3df; }
+.mini .pc.on { box-shadow: 0 0 0 3px var(--ink); }
+
+/* Spelling check */
+.sp-count { font-size: min(4.4cqw, 7cqh); font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.sp-word { font-size: min(12cqw, 20cqh); font-weight: 800; color: #1864ab; line-height: 1.1; margin: 4px 0; overflow-wrap: anywhere; }
+.sp-lines { display: flex; gap: min(1.6cqw, 8px); justify-content: center; flex-wrap: wrap; margin: 6px 0; }
+.sp-lines i { width: min(6cqw, 10cqh); height: min(9cqw, 14cqh); border-bottom: 4px solid #1864ab; }
+.sp-hidden { font-size: min(12cqw, 20cqh); font-weight: 800; color: #c5d3df; line-height: 1.1; margin: 4px 0; }
+.sp-hint { font-size: min(5cqw, 8cqh); color: var(--ink); max-width: 95%; margin-top: 4px; }
+.sp-list { flex: 1; min-height: 0; overflow: auto; padding: 8px 14px; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px 14px; align-content: start; }
+.sp-list div { font-size: min(5.6cqw, 22px); font-weight: 700; padding: 4px 0; border-bottom: 1px dashed var(--line); }
+.sp-list span { color: var(--muted); font-size: .7em; margin-right: 6px; }
+
+/* Story map */
+.sm-title { flex: none; margin: 8px 10px 0; padding: 6px 10px; border: 2px dashed #c5d3df; border-radius: 10px; font-size: min(5.5cqw, 9cqh); font-weight: 800; text-align: center; color: var(--blue); outline: none; }
+.sm-title:empty::before { content: 'Story title…'; color: #9aabbb; }
+.sm-grid { flex: 1; min-height: 0; display: grid; gap: 8px; padding: 8px 10px; grid-auto-rows: 1fr; }
+.sm-box { border-radius: 12px; border: 2px solid var(--bc); background: color-mix(in srgb, var(--bc) 7%, #fff); display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.sm-box h4 { margin: 0; padding: 4px 8px; background: var(--bc); color: #fff; font-size: min(3.8cqw, 15px); display: flex; align-items: center; gap: 6px; }
+.sm-box h4 span { font-size: 1.2em; }
+.sm-text { flex: 1; padding: 6px 8px; font-size: min(3.8cqw, 7cqh, 22px); font-weight: 600; line-height: 1.3; outline: none; overflow: auto; white-space: pre-wrap; }
+.sm-text:empty::before { content: attr(data-ph); color: #9aabbb; font-weight: 500; }
+
+/* Breathing */
+.br-area { flex: 1; min-height: 0; display: grid; place-items: center; position: relative; overflow: hidden; }
+.br-ring { position: absolute; width: min(80cqw, 74cqh); aspect-ratio: 1; border-radius: 50%; border: 3px dashed color-mix(in srgb, var(--bcol) 40%, #fff); }
+.br-circle { width: min(80cqw, 74cqh); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--bcol) 55%, #fff), var(--bcol)); box-shadow: 0 0 40px color-mix(in srgb, var(--bcol) 45%, transparent); transform: scale(.42); transition-property: transform; transition-timing-function: ease-in-out; display: grid; place-items: center; }
+.br-label { position: absolute; text-align: center; color: #fff; font-weight: 800; text-shadow: 0 2px 6px rgba(0,0,0,.25); pointer-events: none; }
+.br-label b { display: block; font-size: min(7.5cqw, 9cqh); }
+.br-label span { display: block; font-size: min(12cqw, 14cqh); line-height: 1; }
+.br-label.idle { color: var(--bcol); text-shadow: none; }
+.br-round { flex: none; text-align: center; font-size: .85rem; font-weight: 700; color: var(--muted); }
+
+/* Mystery picture */
+.mp-area { flex: 1; min-height: 0; position: relative; margin: 8px 10px 0; border-radius: 12px; overflow: hidden; background: #fff8e6; }
+.mp-pic { position: absolute; inset: 0; display: grid; place-items: center; }
+.mp-pic .em { font-size: min(70cqw, 56cqh); line-height: 1; }
+.mp-pic img { width: 100%; height: 100%; object-fit: contain; }
+.mp-tiles { position: absolute; inset: 0; display: grid; }
+.mp-tiles button { border: 2px solid rgba(255,255,255,.7); color: #fff; font-weight: 800; font-size: min(6cqw, 8cqh); cursor: pointer; transition: opacity .45s, transform .45s; }
+.mp-tiles button.open { opacity: 0; transform: scale(.6) rotate(8deg); pointer-events: none; }
+.mp-ans { flex: none; text-align: center; font-size: min(6.5cqw, 10cqh); font-weight: 800; color: var(--blue); min-height: 1.4em; padding: 2px 8px; }
+.mp-ans.q { color: var(--muted); font-weight: 700; }
+.mp-up { flex: none; display: flex; gap: 6px; padding: 6px 10px 0; align-items: center; }
+.mp-up input[type=text] { flex: 1; min-width: 0; border: 1px solid #c5d3df; border-radius: 9px; padding: 5px 9px; font-size: .85rem; }
+.mp-up label { border: 1px solid #c5d3df; border-radius: 9px; padding: 5px 9px; font-size: .8rem; font-weight: 700; color: var(--blue); cursor: pointer; white-space: nowrap; background: #fff; }
+
+/* Picture prompt */
+.pp-wrap { flex: 1; min-height: 0; display: flex; gap: 8px; padding: 8px 10px 0; }
+.pp-scene { position: relative; flex: 1.25; min-width: 0; border-radius: 12px; overflow: hidden; container-type: size; }
+.pp-scene img { width: 100%; height: 100%; object-fit: cover; }
+.pp-qs { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; justify-content: safe center; gap: 5px; overflow: auto; }
+.pp-q { border-radius: 10px; padding: 4px 8px; background: var(--blue-soft); }
+.pp-q b { display: block; font-size: min(3.2cqw, 5cqh, 19px); color: var(--blue); }
+.pp-q small { display: block; font-size: min(2.6cqw, 4cqh, 14px); color: var(--muted); font-weight: 600; }
+.pp-q.on { background: #fff1d6; outline: 2px solid var(--amber); }
+.pp-wrap.tall { flex-direction: column; }
+.pp-scene { background: #f1f6fa; }
+.pp-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; border: 3px dashed #c5d3df; border-radius: 12px; font-size: min(14cqw, 22cqh); color: var(--blue); }
+.pp-empty span { font-size: min(5.5cqw, 8cqh); font-weight: 700; }
+.pp-empty:hover { background: var(--blue-soft); }
+.mini .pp-pick { border: 1px solid #c5d3df; background: #fff; color: var(--blue); border-radius: 9px; padding: 5px 9px; font-size: .8rem; font-weight: 700; cursor: pointer; }
+
+/* Phonics */
+.ph-top { flex: none; display: flex; align-items: center; justify-content: center; gap: 12px; padding: 8px 10px 0; }
+.ph-card { min-width: min(30cqw, 34cqh); padding: 4px 14px; border-radius: 16px; background: #fff1d6; border: 3px solid var(--amber); text-align: center; }
+.ph-g { font-size: min(14cqw, 20cqh); font-weight: 800; color: #c0392b; line-height: 1.1; }
+.ph-key { font-size: min(9cqw, 13cqh); cursor: pointer; }
+.ph-lab { font-size: min(4.2cqw, 7cqh); font-weight: 700; color: var(--muted); max-width: 40cqw; }
+.ph-words { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 8px 10px; align-content: center; }
+.ph-words button { border: 2px solid var(--line); background: #fff; border-radius: 12px; font-size: min(6cqw, 9cqh); font-weight: 700; padding: 4px; cursor: pointer; color: var(--ink); }
+.ph-words button:hover { border-color: var(--amber); }
+.ph-words button.say { background: #fff1d6; border-color: var(--amber); }
+.ph-words em { font-style: normal; color: #c0392b; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+
+/* Word builder */
+.wb-task { flex: none; text-align: center; font-size: min(4.6cqw, 8cqh); font-weight: 800; color: var(--blue); padding: 6px 8px 0; min-height: 1.6em; }
+.wb-task.ok { color: #1e7d50; }
+.wb-build { flex: none; margin: 6px 10px; min-height: min(14cqw, 19cqh); border: 3px dashed #c5d3df; border-radius: 14px; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 6px; flex-wrap: wrap; }
+.wb-build.hot { border-color: var(--amber); background: #fffaf0; }
+.wb-build:empty::before { content: 'Drag letters here'; color: #9aabbb; font-weight: 700; font-size: .9rem; }
+.wb-bank { flex: 1; min-height: 0; overflow: auto; display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; align-content: flex-start; padding: 4px 10px; }
+.wb-t { min-width: min(7.5cqw, 10cqh); height: min(7.5cqw, 10cqh); padding: 0 6px; border-radius: 10px; border: 0; color: #fff; font-size: min(4.8cqw, 6.6cqh); font-weight: 800; display: inline-grid; place-items: center; cursor: grab; touch-action: none; user-select: none; box-shadow: 0 3px 0 rgba(0,0,0,.18); background: #2b5b84; }
+.wb-t.v { background: #c0392b; }
+.wb-t.d { background: #2e8b57; }
+.wb-build .wb-t { min-width: min(11cqw, 15cqh); height: min(11cqw, 15cqh); font-size: min(7cqw, 10cqh); }
+.wb-ghost { position: fixed; z-index: 9999; pointer-events: none; transform: translate(-50%, -50%) scale(1.1); opacity: .9; }
+.wb-ph { width: 6px; align-self: stretch; background: var(--amber); border-radius: 3px; }
+
+/* Account / cloud */
+#acctPop { position: absolute; bottom: 70px; right: 12px; width: 310px; max-width: calc(100vw - 24px); background: #fff; border-radius: 16px; box-shadow: 0 12px 36px rgba(0,0,0,.22); padding: 16px; z-index: 6; font-size: .9rem; }
+#acctPop[hidden] { display: none; }
+#acctPop h3 { margin: 0 0 4px; color: var(--blue); font-size: 1.05rem; }
+#acctPop p { margin: 4px 0 10px; color: var(--muted); line-height: 1.4; }
+#acctPop .small { font-size: .78rem; }
+#acctPop input[type=email], #acctPop input[type=text], #acctPop select { width: 100%; border: 1px solid #c5d3df; border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; font-size: .9rem; }
+#acctPop .dock-btn { width: 100%; margin-bottom: 6px; }
+#acctPop .row { display: flex; gap: 6px; }
+#acctPop .row .dock-btn { flex: 1; padding: 6px 8px; font-size: .8rem; }
+.acct-google { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid #c5d3df; background: #fff; border-radius: 12px; padding: 9px; font-weight: 700; cursor: pointer; color: var(--ink); }
+.acct-google:hover { background: var(--blue-soft); }
+.acct-or { text-align: center; color: var(--muted); font-size: .78rem; margin: 8px 0; }
+.acct-msg { min-height: 1.2em; font-weight: 600; color: var(--blue) !important; }
+.acct-msg.bad { color: #c0392b !important; }
+.acct-badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .78rem; font-weight: 800; background: var(--blue-soft); color: var(--blue); margin-bottom: 8px; }
+.acct-badge.gold { background: #fff1d6; color: #9a5b00; }
+.acct-status { font-size: .8rem; font-weight: 700; margin: 6px 0 10px; color: #1e7d50; }
+.acct-status.warn { color: #9a5b00; }
+.acct-upsell { background: #fff8e6; border-radius: 10px; padding: 8px 10px; font-size: .8rem; margin-bottom: 10px; }
+.acct-upsell a { color: var(--blue); font-weight: 800; }
+#acctBtn.saving::after { content: ''; display: inline-block; width: 7px; height: 7px; margin-left: 6px; border-radius: 50%; background: var(--amber); vertical-align: middle; }
+
+#tools { flex: 1; min-width: 0; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: thin; }
+#dock { flex: none; display: flex; align-items: center; gap: 6px; padding: 8px 10px; background: rgba(255,255,255,.96); border-top: 1px solid var(--line); overflow-x: auto; z-index: 5; }
+#dock .add { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 56px; flex: none; white-space: nowrap; padding: 5px 6px; border: 0; border-radius: 12px; background: transparent; color: var(--blue); font-size: .72rem; font-weight: 700; cursor: pointer; }
+#dock .add span { font-size: 1.35rem; line-height: 1; }
+#dock .add:hover { background: var(--blue-soft); }
+#dock .sep { width: 1px; align-self: stretch; background: var(--line); margin: 0 4px; flex: none; }
+#dock .spacer { flex: 1; }
+.dock-btn { border: 2px solid var(--blue); background: #fff; color: var(--blue); border-radius: 12px; padding: 8px 12px; font-size: .85rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.dock-btn.blue { background: var(--blue); color: #fff; }
+#dock a { color: var(--blue); font-size: .78rem; font-weight: 700; white-space: nowrap; text-decoration: none; padding: 0 6px; }
+#bgpop { position: absolute; bottom: 70px; right: 12px; background: #fff; border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.2); padding: 10px; display: grid; grid-template-columns: repeat(4, 44px); gap: 8px; z-index: 6; }
+#bgpop[hidden] { display: none; }
+#bgpop button { width: 44px; height: 44px; border-radius: 10px; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--line); cursor: pointer; }
+#hint { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); text-align: center; color: var(--blue); font-weight: 700; pointer-events: none; }
+.bg-night #hint, .bg-chalk #hint { color: #fff; }
+:fullscreen #dock { opacity: .25; transition: opacity .2s; }
+:fullscreen #dock:hover { opacity: 1; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage" class="bg-sky">
+    <div id="brand"><div class="mark"><svg viewBox="0 0 32 32"><rect x="4" y="6" width="24" height="16" rx="3" fill="#fff"/><rect x="7" y="9" width="8" height="5" rx="1.5" fill="#f5a623"/><rect x="17" y="9" width="8" height="10" rx="1.5" fill="#7fb2dd"/><rect x="7" y="16" width="8" height="3" rx="1.5" fill="#7fb2dd"/><rect x="13" y="23" width="6" height="4" fill="#fff"/><rect x="9" y="26" width="14" height="2.5" rx="1.2" fill="#fff"/></svg></div><b>Classroom Screen</b></div>
+    <div id="hint" hidden>Add tools from the bar below.<br><span style="font-weight:500;font-size:.9rem">Drag a tool by its top bar. Resize it from the corner.</span></div>
+  </div>
+  <div id="dock">
+    <div id="tools">
+    <button class="add" data-add="timer"><span>⏱️</span>Timer</button>
+    <button class="add" data-add="names"><span>🎯</span>Names</button>
+    <button class="add" data-add="noise"><span>🔊</span>Noise</button>
+    <button class="add" data-add="light"><span>🚦</span>Traffic light</button>
+    <button class="add" data-add="symbol"><span>🤫</span>Symbols</button>
+    <button class="add" data-add="clock"><span>🕘</span>Clock</button>
+    <button class="add" data-add="word"><span>📖</span>Word</button>
+    <button class="add" data-add="frames"><span>💬</span>Frames</button>
+    <button class="add" data-add="feelings"><span>😊</span>Feelings</button>
+    <button class="add" data-add="timetable"><span>🗓️</span>Timetable</button>
+    <button class="add" data-add="tasks"><span>✅</span>Task list</button>
+    <button class="add" data-add="dice"><span>🎲</span>Dice</button>
+    <button class="add" data-add="read"><span>🔈</span>Read aloud</button>
+    <button class="add" data-add="phonics"><span>🔡</span>Phonics</button>
+    <button class="add" data-add="builder"><span>🧱</span>Word builder</button>
+    <button class="add" data-add="picture"><span>🖼️</span>Picture prompt</button>
+    <button class="add" data-add="spelling"><span>🔤</span>Spelling</button>
+    <button class="add" data-add="story"><span>🗺️</span>Story map</button>
+    <button class="add" data-add="question"><span>❓</span>Question</button>
+    <button class="add" data-add="voice"><span>📢</span>Voice level</button>
+    <button class="add" data-add="mystery"><span>🧩</span>Mystery picture</button>
+    <button class="add" data-add="breathe"><span>🌬️</span>Breathing</button>
+    <button class="add" data-add="points"><span>🏆</span>Points</button>
+    <button class="add" data-add="draw"><span>✍️</span>Draw</button>
+    <button class="add" data-add="note"><span>📝</span>Note</button>
+    </div>
+    <div class="sep"></div>
+    <a href="https://ko-fi.com/benteacher" target="_blank" rel="noopener">Support on Ko-fi ☕</a>
+    <button class="dock-btn" id="acctBtn" hidden>☁️ Sign in</button>
+    <button class="dock-btn" id="bgBtn">Background</button>
+    <button class="dock-btn" id="clearBtn">Clear</button>
+    <button class="dock-btn blue" id="fullBtn">Full screen</button>
+  </div>
+  <div id="bgpop" hidden></div>
+  <div id="acctPop" hidden></div>
+</div>
+
+<script>
+(function () {
+  var INTO = {"1":{"1":{"n":"Nice to Meet You!","w":[["challenge","Something hard you try to do."],["emotions","Feelings, such as joy, anger or sadness."],["friendship","When friends like and care about each other."],["enjoy","Have fun doing or having something."],["excited","Very happy about something that will happen."],["great","Very good."],["nervous","Worried about something that might happen."],["new","Not old; recently made or seen for the first time."],["try","Make an effort to do something."],["favorite","The one you like best."],["furry","Covered with soft hair."],["goodness","Being kind and good."],["hall","A long space inside a building that connects rooms."],["library","A place where you can read or borrow books."],["noisy","Making a lot of sound."],["kinds","Types or groups of things."],["last","The final one."],["partner","A person you work or do an activity with."],["together","With someone else."],["trip","A journey to another place."],["wished","Hoped strongly for something."],["accept","Say yes to something or welcome someone."],["calm","Quiet and not upset."],["happened","Took place."],["introduce","Tell someone the name of a person they are meeting."],["ridiculous","Very silly or hard to believe."],["search","Look carefully for something."],["beautiful","Very pleasing to see or hear."],["changed","Became different."],["chilly","A little cold."],["paddled","Moved a small boat through water with a paddle."],["ugly","Not pleasing to look at."],["approve","Say that something is okay."],["copied","Made something like another one."],["flutter","Move with quick, light motions."],["folds","Bends something over onto itself."],["grumbled","Complained in a low voice."],["quivered","Shook a little."],["swayed","Moved gently from side to side."],["weird","Strange or unusual."]]},"2":{"n":"My Family, My Community","w":[["area","A part of a place."],["population","All the people living in a place."],["working","Doing a job or task."],["help","Do something that makes a task easier for someone."],["market","A place where people buy and sell things."],["mess","Things that are dirty or untidy."],["neighbors","People who live near you."],["sell","Give something to someone for money."],["set","Put something in a particular place."],["belong","Be part of a group or be in the right place."],["gifted","Having a special ability."],["persists","Keeps trying, even when something is hard."],["sketch","A quick, simple drawing."],["smeared","Spread something so it looks messy."],["toiled","Worked very hard for a long time."],["clinic","A place where people go for medical care."],["community","People who live or work together in a place."],["map","A drawing that shows where places are."],["places","Areas or locations."],["purpose","Why you do something."],["town","A place where many people live, smaller than a city."],["canvas","Strong cloth that can be painted on."],["decorated","Made something look nicer by adding things to it."],["dipped","Put something quickly into a liquid and took it out."],["gazed","Looked at something for a long time."],["gloom","Darkness or sadness."],["heart","The part inside your chest that pumps blood."],["against","Touching or pushing on something."],["churn","Stir something hard or fast."],["drive","Control and move a car or other vehicle."],["heal","Become well again after an injury."],["spoon","A tool used for eating or serving food."],["stock","A supply of things kept to use or sell."],["close","Near in distance."],["docked","Brought a boat to a place where it can stop."],["harbor","A safe place by the water for boats."],["pointing","Showing a direction with a finger."],["unload","Take things off a vehicle or boat."]]},"3":{"n":"Amazing Animals","w":[["camouflage","Colours or patterns that help an animal hide."],["characteristics","Things that tell what something is like, such as its size or colour."],["mammal","An animal whose babies drink milk from their mother."],["empty","With nothing inside."],["exclaimed","Said suddenly and loudly."],["soon","In a short time."],["surprise","Something unexpected."],["twigs","Small, thin branches."],["warm","A little hot."],["hunts","Looks for animals to catch."],["propel","Push something forward."],["sinking","Going down into water."],["spring","Jump suddenly."],["stubby","Short and thick."],["dull","Not bright or colourful."],["once","At one time in the past."],["shingle","A small piece that covers part of a roof."],["shriek","Make a loud, high sound."],["stroll","Walk slowly."],["thank","Tell someone you are grateful."],["experts","People who know a lot about something."],["lenses","The clear parts of glasses that help you see."],["pupils","The dark circles in the middle of your eyes."],["sharp","Able to see or notice things clearly."],["sheds","Lets an outer covering fall off."],["swivel","Turn around."],["circling","Moving around something."],["herd","A group of animals that live or move together."],["predators","Animals that hunt other animals."],["prey","Animals hunted by other animals."],["school","A group of fish swimming together."],["clenched","Held tightly."],["limit","The most that is allowed or possible."],["mark","A line or spot on something."],["pelted","Hit again and again."],["puny","Very small and weak."],["raised","Lifted up."],["scold","Tell someone firmly that they did something wrong."]]},"4":{"n":"Better Together","w":[["courtesy","Being polite and kind to others."],["honest","Telling the truth."],["sport","A game or activity where people use their bodies."],["coach","A person who teaches a team or player."],["equipment","Things needed for an activity."],["fan","Someone who enjoys and supports a team."],["goal","Something you want to do, or a point you try to score in a game."],["rules","Things you must or must not do."],["team","People who work or play together."],["bend","Make part of your body or an object curve."],["drills","Practice activities you do again and again."],["field","An open area where a sport is played."],["jog","Run slowly."],["pace","How fast someone moves."],["twist","Turn part of your body or an object."],["body","All the physical parts of a person or animal."],["excuse","A reason you give for something you did or did not do."],["exercise","Activity that helps keep your body healthy."],["guy","An informal word for a man or boy."],["hero","Someone admired for doing something brave or good."],["well","Healthy."],["afford","Have enough money to pay for something."],["champions","People or teams that win a competition."],["match","A game between players or teams."],["opponent","Someone you play or compete against."],["professional","A person paid to do something as a job."],["spreading","Moving or reaching over a larger area."],["fruits","Parts of plants that contain seeds."],["heap","A pile of things."],["seed","The part of a plant that can grow into a new plant."],["short","Not long or tall."],["trouble","A problem or difficulty."],["dusk","The time when the sun has just gone down."],["jeered","Shouted unkind things at someone."],["penalty","Something that happens when you break a rule."],["quarrel","An argument."],["stumbled","Tripped or nearly fell while moving."]]},"5":{"n":"Now You See It, Now You Don’t","w":[["orbit","The path a planet or moon takes as it goes around something."],["period","An amount of time."],["solar","Having to do with the sun."],["bank","Land beside a river or lake."],["nibbled","Took small bites."],["relief","Feeling better when a worry goes away."],["scrambled","Moved quickly and with difficulty."],["tight","Held firmly or fitting closely."],["trembled","Shook a little, often from fear or cold."],["gravity","The pull that makes things fall to the ground."],["revolve","Move around something else."],["rolls","Moves by turning over and over."],["sweep","Move across a place, often with a big movement."],["tilts","Leans to one side."],["universe","All of space and everything in it."],["faces","Turns toward something or looks at it."],["fades","Slowly becomes less bright or clear."],["pattern","Something that happens or appears again and again."],["seasons","The main parts of the year, such as summer and winter."],["shines","Gives out light."],["weather","What it is like outside, such as sunny or rainy."],["arrives","Gets to a place."],["avoid","Stay away from something."],["bare","Without a covering."],["blanket","A soft covering used to keep warm."],["hidden","Kept where it cannot easily be seen."],["nears","Comes closer."],["blink","Close and open your eyes quickly."],["early","Before the usual or expected time."],["sloppy","Messy or not done carefully."],["touched","Put a hand or another body part on something."],["waiting","Staying until something happens."],["creatures","Living things, especially animals."],["reaching","Stretching out to touch or get something."],["shivering","Shaking a little because of cold or fear."],["starry","Full of visible stars."],["swooping","Moving quickly down through the air."]]},"6":{"n":"Celebrate America","w":[["appreciate","Understand that something is good or important."],["duty","A job or responsibility you should do."],["participate","Take part in an activity."],["freedom","Being able to make your own choices."],["grouchy","Easily annoyed or in a bad mood."],["monuments","Statues or buildings made to help us remember people or events."],["scene","A place where something happens, or a part of a play."],["sights","Things you can see."],["symbol","A picture or thing that stands for something else."],["brag","Talk too proudly about yourself."],["emblem","A picture or sign that stands for a group or idea."],["forever","For all time."],["peace","A time without fighting."],["true","Real or correct; not made up."],["base","The bottom part that supports something."],["contest","A competition."],["hope","Want something good to happen."],["liberty","Freedom to live and make choices."],["national","Having to do with a whole country."],["towers","Tall buildings or parts of buildings."],["audience","People watching or listening to a show."],["onstage","On the part of a theatre where people perform."],["program","A plan or a list of parts of a show."],["split","Divide into parts."],["stand","Be on your feet."],["vote","Choose by showing which option you prefer."],["celebrate","Do something special for a happy event."],["Constitution","The written rules that tell how a country works."],["parade","A group of people moving together for a celebration."],["share","Let someone else use or have some of something."],["tradition","Something people do again and again over many years."],["brittle","Easy to break or snap."],["center","The middle of something."],["famous","Known by many people."],["government","The people who make rules and decisions for a country."],["papers","Sheets of paper, often with writing on them."],["signed","Wrote a name on something to show agreement."]]},"7":{"n":"The Big Outdoors","w":[["cycle","Something that happens over and over."],["evaporation","When water warms up and goes into the air."],["liquid","Something you can pour, like water."],["break","Come apart into pieces."],["direction","The way something moves or points."],["landed","Came down onto the ground."],["mission","An important job or task."],["problem","Something difficult that needs an answer."],["spectacular","Very exciting or beautiful to see."],["deep","Going a long way down from the top."],["divide","Separate into parts."],["fiery","Very hot or looking like fire."],["fluffy","Soft and light, like a cloud."],["nature","Plants, animals, land and water that people did not make."],["spindly","Long, thin and rather weak."],["dunes","Hills of sand made by the wind."],["edges","Outer sides of things."],["rest","Stop working or moving for a while."],["shrubs","Small, bushy plants."],["spines","Sharp, pointed parts on some plants or animals."],["trace","Follow or copy the shape of a line."],["decided","Made a choice."],["explore","Go somewhere to look and learn."],["ledges","Narrow flat places on a cliff or wall."],["lugged","Carried something heavy with difficulty."],["noticed","Saw or became aware of something."],["preserve","Keep something safe."],["affect","Cause a change in something."],["fossils","Very old parts or marks of plants or animals found in rock."],["hike","A long walk outside."],["popular","Liked by many people."],["rim","The edge around the top of something."],["coexist","Live in the same place at the same time."],["fragile","Easy to break or damage."],["interesting","Making you want to know more."],["poisonous","Able to make a living thing sick or harm it."],["report","Give information about something you found out."],["tour","A trip to see several places."]]},"8":{"n":"Tell Me a Story","w":[["amuse","Make someone laugh or enjoy themselves."],["entertain","Give people something enjoyable to watch or hear."],["literature","Stories, poems and other things people write."],["follow","Go after someone or do as instructions say."],["interrupt","Stop someone while they are speaking or doing something."],["involved","Taking part in something."],["relaxing","Helping you feel calm and rested."],["supposed","Expected to happen or be done."],["warn","Tell someone about possible danger."],["anxious","Worried about what may happen."],["bother","Annoy or trouble someone."],["gratefully","In a way that shows thanks."],["panted","Breathed quickly after running or working hard."],["pastime","An activity you enjoy in your free time."],["rush","Move or do something very quickly."],["autumn","The season after summer when leaves may fall."],["boldly","In a brave, confident way."],["chirped","Made short, high bird sounds."],["labor","Hard work."],["sly","Clever in a secret or tricky way."],["storyteller","A person who tells stories."],["gnaws","Bites or chews something again and again."],["nook","A small, quiet corner or place."],["scamper","Run quickly with small steps."],["sneaks","Moves quietly without being noticed."],["squeaks","Makes short, high sounds."],["thumps","Makes heavy knocking sounds."],["lesson","Something you learn or are taught."],["nonsense","Words or ideas that do not make sense."],["reply","An answer to someone."],["tale","A story."],["wise","Good at making choices."],["beyond","Farther away than something else."],["chose","Picked one thing from several choices."],["express","Show or tell a thought or feeling."],["grand","Large or impressive."],["pretended","Acted as if something were true when it was not."],["taught","Helped someone learn something."]]},"9":{"n":"Grow, Plants, Grow!","w":[["absorb","Take something in, like a plant taking in water."],["emerge","Come out or appear."],["vegetation","Plants growing in a place."],["harvest","Pick food when it is ready to eat."],["ingredients","Foods or other things used to make a dish."],["nutrients","Things in food or soil that help living things grow."],["soil","The earth in which plants grow."],["sow","Put seeds into the ground to grow."],["terrific","Very good."],["bear","To grow fruit or flowers, as a plant does."],["cradle","Hold gently and carefully."],["shade","A cooler, darker place away from direct sunlight."],["sweet","Tasting like sugar."],["wave","Move a hand back and forth to greet someone."],["whispers","Speaks very quietly."],["cook","Make food ready to eat by heating it."],["delicious","Tasting very good."],["pounding","Hitting something hard again and again."],["smooth","Even and not rough."],["stretched","Pulled out to become longer or wider."],["sturdy","Strong and not easy to break."],["corner","The place where two sides or lines meet."],["delicate","Easy to damage; needing gentle care."],["discoveries","New things people find out."],["dreary","Dull, dark or sad."],["expected","Thought something would happen."],["gear","Tools or things needed for an activity."],["indigo","A deep blue-purple colour."],["juicy","Full of juice."],["ripe","Ready to eat or pick."],["syrup","A thick, sweet liquid."],["wonder","Think about something with curiosity."],["energy","What helps your body move and do things."],["height","How tall something is."],["produces","Makes or creates something."],["protect","Keep something safe from harm."],["scientist","A person who studies how the world works."],["weigh","Find out how heavy something is."]]},"10":{"n":"Dare to Dream","w":[["applaud","Clap to show that you liked something."],["future","The time after now."],["genius","Someone who is very clever at something."],["designed","Planned how something should look or work."],["floor","The bottom surface of a room that you walk on."],["model","A small copy or example of something."],["real","True or actually existing."],["straight","Not curved or bent."],["whole","All of something; complete."],["dancing","Moving your body to music."],["feed","Give food to someone or something."],["float","Stay on top of water or move gently in air."],["training","Practising to learn or improve a skill."],["whatever","Any thing, no matter which one."],["artist","A person who makes art."],["gallery","A place where people look at art."],["merrily","In a happy, cheerful way."],["mural","A large picture painted on a wall."],["promise","Say you will certainly do something."],["rummaged","Looked through things in a messy way to find something."],["conducting","Doing or carrying out an activity, such as a science test."],["lab","A room where people do science experiments."],["method","A way of doing something."],["rid","Make someone or something free of an unwanted thing."],["specimens","Things collected so people can study them."],["spoiled","No longer good to use or eat."],["build","Make something by putting parts together."],["golden","Gold-coloured or shining like gold."],["neat","Tidy and in order."],["scraps","Small pieces left over from something."],["usually","Most of the time."],["altitude","How high something is above the ground or sea."],["bounds","Jumps with big steps."],["cab","The part of a vehicle where the driver sits."],["dream","Something you hope to do or become."],["instant","A very short moment."],["instructor","A person who teaches a skill."]]}},"2":{"1":{"n":"Be a Super Citizen","w":[["citizen","A person who belongs to a town or country."],["difference","A way two things are not the same."],["kind","Caring and helpful to others."],["bellowed","Shouted in a very loud, deep voice."],["bounce","Jump back up after hitting a surface."],["cool","A little cold, or something you think is great."],["grinned","Smiled widely."],["handle","To deal with or take care of something."],["might","Great strength or power."],["munch","Chew food with a loud sound."],["rough","Bumpy or not smooth."],["carefree","Not worried about anything."],["guards","People who keep someone or something safe."],["guide","To show someone the way."],["images","Pictures you can see in your mind or on a page."],["serious","Not joking; thinking carefully about something."],["blue","The colour of the sky; it can also mean sad."],["compliment","Kind words about someone."],["elected","Chosen by people who voted."],["local","Near where you live."],["mock","Make fun of someone in an unkind way."],["proper","Right for the situation."],["realize","To understand something you did not know before."],["useful","Helpful for doing something."],["discuss","Talk about something with other people."],["jammed","Stuck tightly so it cannot move."],["scribbled","Wrote or drew quickly and messily."],["smirked","Smiled in a way that seems unkind or too pleased."],["tryouts","Tests to see who will join a team or group."],["wistfully","In a way that shows you wish for something."],["disaster","An event that causes great harm or trouble."],["fiddled","Played with or moved something with your hands."],["hamper","Make it harder for something to happen."],["mood","How someone feels at a time."],["perfect","As good as it can be, with no mistakes."],["planned","Thought about what to do before doing it."],["queasy","Feeling as if you might be sick."],["scowl","A face that shows you are angry."],["jubilantly","In a very happy way."],["mechanical","Made to work using parts of a machine."],["obnoxious","Very annoying or rude."],["praise","Say good things about someone's work or actions."],["reassemble","Put the parts back together."],["tinkering","Trying small changes to make something work."]]},"2":{"n":"Look Around and Explore!","w":[["examine","Look closely at something."],["identify","Find out or say what something is."],["record","Write or save information so you can use it later."],["amount","How much there is of something."],["easily","Without much trouble."],["example","One thing that helps show what a group is like."],["forms","Makes or takes a shape."],["material","What something is made from."],["planet","A large round object in space that goes around a star."],["space","The huge area beyond Earth where stars and planets are."],["tasty","Good to eat."],["hollow","Empty inside."],["petals","The soft, colourful parts of a flower."],["sail","Travel in a boat moved by wind."],["splashes","Drops of water that fly up when something hits water."],["tender","Soft and easy to hurt, or gentle and caring."],["ticklish","Feeling like you may laugh when someone touches you."],["battleground","A place where a fight happens."],["feud","A long argument between people or groups."],["frenzy","A time when many people act wildly or excitedly."],["gasped","Took in air quickly because of surprise or fear."],["plumes","Long clouds of smoke, dust or water in the air."],["strokes","Movements of a hand or tool across something."],["tumbling","Falling or rolling over and over."],["wisps","Small, thin pieces or curls of smoke or cloud."],["buzzing","Making a low humming sound, like a bee."],["clanking","Making loud sounds as metal hits metal."],["fit","The right size for a place or a person."],["funky","Unusual in a fun way."],["odd","Strange or different from what you expect."],["recognize","Know who or what something is because you saw it before."],["ace","A person who is very good at something."],["agency","A group that does a special kind of work."],["business","Work done to make or sell things."],["confidently","In a way that shows you believe you can do it."],["eagerly","With excitement about doing something."],["located","Found or placed somewhere."],["mystery","Something you do not yet understand or know."],["seeps","Moves slowly through a tiny opening."],["mossy","Covered with soft, green moss."],["outstretched","Stretched out as far as possible."],["pavement","A hard surface people walk or drive on."],["scoop","Pick something up with a curved tool or your hand."],["underside","The bottom of something."]]},"3":{"n":"Meet in the Middle","w":[["compromise","When each person gives up a little to agree."],["decision","A choice you make."],["disagreement","When people do not think the same thing."],["greedy","Wanting more than you need or should take."],["invited","Asked someone to come."],["musical","Having to do with music."],["plead","Ask for something very strongly."],["scoots","Moves quickly a short distance."],["screams","Makes a very loud, high sound."],["scurries","Runs quickly with small steps."],["shove","Push someone or something hard."],["belongs","Is part of a group, or should be in a place."],["bob","Move up and down."],["bundle","A group of things tied or held together."],["company","Being with another person instead of alone."],["snaking","Moving along in a winding line."],["weave","Go in and out around things."],["argue","Disagree and tell each other why."],["blamed","Said someone caused a problem."],["booming","Making a loud, deep sound."],["persuade","Get someone to agree by giving reasons."],["practice","Do something again and again to get better."],["respectful","Polite and kind to other people."],["skill","Something you can do well after learning and practice."],["threatening","Making someone think you may hurt them."],["brewing","Starting to happen, like a storm coming."],["exhausted","Very tired."],["moped","Moved around sadly with little energy."],["struts","Walks proudly to show off."],["wandered","Walked without a plan for where to go."],["whizzed","Moved past very quickly."],["dragged","Pulled something along the ground."],["excuses","Reasons someone gives for what they did."],["frown","A face that shows you are unhappy or worried."],["hesitant","Not ready to act because you are unsure."],["mumbled","Spoke so quietly that words were hard to hear."],["nearby","Close to this place."],["wrinkled","Having small lines or folds."],["yanked","Pulled suddenly and hard."],["admit","Say that something is true, even when it is hard."],["humor","Something funny that makes people laugh."],["immediately","Right away."],["probably","Likely to happen."],["terrible","Very bad."]]},"4":{"n":"Once Upon a Time","w":[["moral","A lesson about right and wrong in a story."],["relate","Tell how two things are connected."],["version","One way of telling or making something."],["clue","Something that helps you find an answer."],["cozy","Warm and comfortable."],["disturb","Bother someone or stop their rest."],["pause","Stop for a short time."],["rattled","Shook and made a quick knocking sound."],["sense","To notice with your eyes, ears, nose, tongue or skin."],["steaming","Giving off warm mist."],["tackled","Tried to solve a hard problem."],["barging","Moving in quickly and rudely."],["expression","A look on your face that shows how you feel."],["groggy","Still tired and slow to think."],["positioned","Put in a certain place."],["traipsing","Walking from place to place, often when tired."],["varying","Changing; not staying the same."],["believe","Think something is true."],["bind","Tie or hold things together."],["clever","Quick to understand or think of ideas."],["fulfill","Do what you promised or hoped to do."],["journey","A trip from one place to another."],["narrow","Not wide."],["plain","Simple and without much decoration."],["speech","Words spoken to a group of people."],["chant","Say or sing the same words again and again."],["dawn","The time when morning light first appears."],["flakes","Small, thin pieces."],["foolish","Not wise; making a silly choice."],["satisfied","Happy because you got what you wanted."],["special","Unlike others in a good or important way."],["beamed","Smiled very happily."],["chore","A job you do at home."],["dashed","Ran quickly."],["hobbled","Walked with difficulty."],["jealous","Upset because someone else has what you want."],["pleasure","A happy feeling from doing something you enjoy."],["superb","Very good."],["thrilled","Very excited and happy."],["console","Help someone feel better when they are sad."],["contained","Held inside."],["escaping","Getting away from a place."],["gently","Softly and carefully."],["indigestion","An uncomfortable feeling in your stomach after eating."],["literary","Having to do with books and stories."]]},"5":{"n":"Lead the Way","w":[["admire","Think someone or something is very good."],["inspire","Make someone want to do something good."],["pioneer","A person who is one of the first to do something."],["assured","Told someone that something was true or would happen."],["contraption","An unusual machine or device."],["exactly","In a way that is just right, with no difference."],["intent","What you plan to do."],["peered","Looked closely, often because it was hard to see."],["precise","Very exact and careful."],["replica","A copy that looks like the real thing."],["respond","Answer or act when something happens."],["affection","A warm, caring feeling for someone."],["creaking","Making a long, squeaky sound."],["glinted","Shone with a small flash of light."],["straining","Trying very hard, especially with your body."],["tangle","A twisted mess of things."],["advice","Ideas that help someone decide what to do."],["earned","Got something by working for it."],["equal","The same in number, size or value."],["honored","Showed respect or gave someone praise."],["politics","Activities about choosing leaders and making rules."],["rare","Not often found or seen."],["relay","A race where teammates take turns."],["success","Doing something you tried to do."],["architect","A person who designs buildings."],["interviews","Asks someone questions to learn about them."],["lot","A piece of land used for something."],["manager","A person who is in charge of work or a place."],["stoop","Steps or a small porch at the front of a house."],["volunteers","People who help without being paid."],["capital","The city where a government works."],["charge","Be responsible for something or someone."],["council","A group of people who make decisions for a town."],["laws","Rules made by a government."],["members","People who belong to a group."],["solve","Find an answer to a problem."],["state","One part of a country, with its own name and government."],["troop","A group of people or animals moving together."],["devoted","Giving a lot of time and care to someone or something."],["ensure","Make sure something happens."],["failure","When something you try does not work."],["issue","A problem or topic people talk about."],["smash","Hit and break something hard."],["workshop","A place where people make or repair things."]]},"6":{"n":"Weather Wise","w":[["climate","The usual weather in a place over many years."],["precipitation","Water that falls from clouds, such as rain or snow."],["temperature","How hot or cold something is."],["clings","Holds tightly to something."],["damage","Harm that makes something less useful."],["excess","More than is needed."],["funnel","A tool with a wide top and narrow end for pouring."],["occur","Happen."],["pellets","Small, hard, round pieces."],["predict","Say what you think will happen next."],["tough","Strong and not easy to break."],["accurate","Correct and without mistakes."],["boast","Talk too proudly about what you can do."],["chief","The leader of a group."],["hazy","Not clear because the air looks cloudy."],["ruin","Spoil or damage something badly."],["toasty","Pleasantly warm."],["advantages","Things that help you or make something easier."],["average","The usual amount, or a number near the middle."],["flash","A sudden, brief light."],["front","The place where two kinds of air meet and the weather may change."],["gusts","Short, strong bursts of wind."],["impressed","Feeling that someone did something very well."],["layer","One level of something on top of another."],["supplies","Things you need to do a job."],["depends","Needs something else to happen first."],["develop","Grow or change over time."],["hovers","Stays in the air in about the same place."],["joined","Came together or became part of a group."],["particles","Very tiny pieces of something."],["visible","Able to be seen."],["covers","Puts something over another thing."],["creep","Move slowly and quietly."],["glide","Move smoothly and easily."],["rumble","Make a low, rolling sound."],["shimmering","Shining with many small, moving lights."],["slather","Spread a thick layer over something."],["slithering","Sliding along like a snake."],["splatter","Make drops of liquid land in many places."],["dimmer","Less bright."],["drain","Let water flow away."],["hemisphere","Half of Earth."],["produce","Make or grow something."],["squirm","Wiggle or twist your body."],["substance","A kind of material or matter."]]},"7":{"n":"Everyone Has a Story","w":[["account","A true telling of something that happened."],["achieve","Do something you worked hard to do."],["hurdle","A problem you must get past, or a bar you jump over."],["approached","Came closer."],["communicate","Share ideas or information with someone."],["deal","Handle a problem or situation."],["figured","Found an answer by thinking."],["motioned","Used a hand or head movement to show something."],["potential","What someone may be able to do in the future."],["selfless","Caring about others more than yourself."],["series","A group of things that come one after another."],["display","Show something so others can see it."],["hiring","Giving someone a job."],["otherwise","If not; in another way."],["pledge","A serious promise."],["retire","Stop working at a job after many years."],["smudge","A dirty mark made by rubbing something."],["arrange","Put things in an order or plan for them to happen."],["ashamed","Feeling bad about something you did."],["current","Happening now, or moving water in a river."],["elders","Older people in a family or group."],["overflowing","So full that things spill out."],["pride","A happy feeling about something you did well."],["statements","Things people say or write."],["timeline","A line or list that shows when things happened."],["attended","Went to an event or school."],["immigrant","A person who moves to live in another country."],["settled","Made a home in a new place."],["soared","Flew very high."],["vanishing","Going away until you cannot see it."],["wilderness","Land where few people live and nature grows freely."],["allowed","Said it was okay to do something."],["alone","Without anyone else."],["dared","Was brave enough to try."],["deserved","Was right to receive something because of what you did."],["reminding","Helping someone remember something."],["secret","Something you do not tell everyone."],["starlit","Lit by the light of stars."],["whir","Make a soft, fast spinning sound."],["aching","Hurting with a steady pain."],["briskly","Quickly and with energy."],["frigid","Very cold."],["gripped","Held tightly."],["gushed","Flowed out quickly and strongly."],["lend","Let someone use something for a while."]]},"8":{"n":"Time to Grow!","w":[["fertilize","Add food to soil to help plants grow."],["germinate","Begin to grow from a seed."],["survive","Stay alive through danger or difficulty."],["fuels","Gives energy to something so it can work or grow."],["minerals","Natural things found in soil that plants need to grow."],["moisten","Make a little wet."],["process","A group of steps that makes something happen."],["provides","Gives something that is needed."],["seedlings","Very young plants grown from seeds."],["spiky","Covered with sharp points."],["sprout","Start to grow from a seed."],["lumber","Move slowly and heavily."],["mature","Fully grown."],["rise","Move upward."],["scales","Small, hard pieces covering some animals."],["trapping","Catching and holding something so it cannot get away."],["winged","Having wings."],["adorable","Very cute."],["glanced","Looked quickly."],["hauling","Carrying or pulling something heavy."],["oversized","Bigger than the usual size."],["plenty","A lot; more than enough."],["swipe","Move a hand or paw quickly across something."],["whacked","Hit hard."],["whimpered","Made a small, weak sound because of fear or pain."],["cleared","Removed things from a place."],["faithful","Staying loyal and not giving up on someone."],["longed","Wanted something very much."],["remained","Stayed in the same place or state."],["seeking","Looking for something."],["attack","Try to hurt someone or something."],["extra","More than the usual amount."],["nasty","Very unpleasant or unkind."],["poke","Push with a finger or pointed thing."],["prickles","Small, sharp points on a plant or animal."],["sensitive","Easily hurt or affected by something."],["sharp","Having an edge or point that can cut or prick."],["thorns","Sharp points growing on some plants."],["barely","Only just; almost not."],["loosen","Make less tight."],["replaced","Put a new thing where an old one was."],["sighed","Let out a long breath, often when tired or sad."],["traveled","Went from one place to another."],["vitamins","Things in food that help your body stay healthy."]]},"9":{"n":"Home Sweet Habitat","w":[["ecosystem","Living things and their surroundings working together in a place."],["habitat","The natural home of an animal or plant."],["species","A group of living things that are the same kind."],["coast","Land next to the sea."],["crouches","Bends down low with knees bent."],["flock","A group of birds."],["mingles","Mixes with others in a group."],["prances","Moves with high, lively steps."],["route","The way you travel from one place to another."],["trills","Makes a quick, repeated singing sound."],["wobbly","Shaking from side to side and not steady."],["adjusting","Changing a little to fit a new situation."],["generations","People in a family born at different times."],["harsh","Hard to live with, or very unpleasant."],["pieced","Put parts together to make something."],["preserving","Keeping something safe from harm."],["role","The part someone plays in a group or activity."],["attached","Joined or fastened to something."],["crack","A narrow line where something has broken."],["hide","Keep out of sight."],["sheltered","Kept safe from bad weather or danger."],["surface","The outside or top of something."],["weary","Very tired."],["wit","The ability to think and say clever things."],["wraps","Puts something around another thing."],["permanent","Lasting for a very long time."],["prepare","Get ready for something."],["pronounced","Said a word aloud in a certain way."],["romped","Played and ran around happily."],["separate","Keep apart or move away from each other."],["wildlife","Animals living in nature."],["arrive","Get to a place."],["growled","Made a low, angry sound."],["grumpy","In a bad mood and easily annoyed."],["joking","Saying something funny, not serious."],["offered","Said someone could have or use something."],["shrugged","Raised shoulders to show you did not know or mind."],["stubborn","Refusing to change your mind."],["tucked","Put something snugly into a small space."],["boisterous","Very lively, noisy and full of energy."],["remarkable","Unusual in a way that makes people notice."],["routines","Things you do in the same way again and again."],["stoked","Added fuel to a fire to keep it burning."],["surrounding","All around something."],["thickets","Places where many bushes and small trees grow close together."]]},"10":{"n":"Many Cultures, One World","w":[["cultures","Ways of life shared by groups of people."],["harmony","When people get along peacefully; also sounds that go well together."],["heritage","Traditions and stories passed down in a family or group."],["darting","Moving quickly in different directions."],["delight","A strong feeling of happiness."],["fragrant","Having a pleasant smell."],["grunted","Made a short, low sound."],["hollered","Shouted loudly."],["nod","Move your head up and down to show yes."],["slippery","Hard to hold or walk on because it is smooth or wet."],["smothered","Covered completely."],["beaten","Hit again and again, or won against in a game."],["brass","A yellow metal used to make some musical instruments."],["combined","Joined together."],["mattered","Was important."],["proudly","In a way that shows you feel pleased with yourself."],["styles","Different ways of doing or making something."],["clutched","Held tightly."],["final","Last; coming after all the others."],["forgot","Did not remember."],["founded","Started a town, group or school."],["imaginary","Existing only in your mind, not in real life."],["patient","Able to wait calmly."],["races","Contests to see who is fastest."],["trunk","The thick main part of a tree; also a large storage box."],["heave","Pull or lift something heavy with great effort."],["marsh","Very wet land with grasses growing in it."],["pucker","Pull your lips together into a small shape."],["shallow","Not deep."],["steers","Guides something in a direction."],["tart","Having a sharp, sour taste."],["adventures","Exciting or unusual experiences."],["breathless","Breathing hard after running or excitement."],["clamber","Climb with your hands and feet."],["flitting","Moving quickly from place to place."],["leave","Go away from a place."],["mound","A small hill or pile of something."],["shuffled","Walked with small, dragging steps."],["stacked","Put things one on top of another."],["festival","A special event with food, music or activities."],["nimble","Able to move quickly and easily."],["public","For everyone to use or see."],["relatives","People in your family."],["suburb","An area near a city where many people live."]]}},"3":{"1":{"n":"What a Character!","w":[["individuality","The qualities that make a person different from others."],["unique","Unlike anything else; one of a kind."],["feature","An important part or quality of something."],["personality","The way a person thinks, feels and acts."],["clash","To disagree strongly or hit together."],["winking","Closing one eye quickly and opening it again."],["suggest","To offer an idea for someone to consider."],["scrunches","Squeezes into a smaller, wrinkled shape."],["mushy","Soft and wet, like overcooked food."],["usual","What normally happens."],["bilingual","Able to speak two languages."],["mismatched","Not matching or not fitting well together."],["moody","Changing feelings often or becoming upset easily."],["pesky","Annoying in a small but repeated way."],["snarled","Spoke angrily or made a growling sound."],["illustrate","To show something with a picture."],["annual","Happening once every year."],["protested","Said or showed that something was unfair or wrong."],["recited","Said words aloud from memory."],["venturing","Going somewhere new or uncertain."],["predictable","Easy to guess because it usually happens the same way."],["emergency","A sudden, serious problem that needs help right away."],["consult","To ask someone for advice or information."],["distract","To take someone's attention away from a task."],["drastic","Very big and sudden, especially a change."]]},"2":{"n":"Use Your Words","w":[["express","To show or tell a thought or feeling."],["convey","To tell or show an idea to someone."],["chronicle","A record of events in the order they happened."],["creative","Good at thinking of new ideas."],["video","Moving pictures you can watch on a screen."],["costumes","Clothes worn to look like a character or for a show."],["block","The part of a street between two corners."],["hydrant","A pipe beside a street where firefighters get water."],["desires","Things a person wants very much."],["entry","A way in, or something written in a diary or contest."],["steep","Rising or falling sharply, like a very high hill."],["speed","How fast something moves."],["breezy","Having a light wind."],["conductor","A person who helps run a train or leads musicians."],["assigned","Gave someone a particular job to do."],["mosaics","Pictures made from small pieces of stone, glass or tile."],["retains","Keeps something."],["precious","Very special or valuable to someone."],["demolition","Tearing down a building."],["projects","Planned pieces of work that take time to finish."]]},"3":{"n":"Let Freedom Ring!","w":[["loyal","Staying true to a person, group or promise."],["sovereignty","The power of a country to make its own rules."],["democracy","A way of governing where people vote for leaders."],["civic","Having to do with a town or its citizens."],["delegates","People chosen to speak or decide for a group."],["convention","A large meeting of people with a shared purpose."],["domestic","Having to do with home or one's own country."],["tranquility","A peaceful, quiet feeling or place."],["welfare","People's health, happiness and well-being."],["posterity","People who will live after us."],["endowed","Gave someone a quality, right or gift."],["declaring","Saying something clearly and officially."],["independence","Freedom to make your own choices or rules."],["presented","Showed or gave something to others."],["gritty","Rough, like something covered with tiny bits of sand."],["hoisted","Lifted something heavy up high."],["broad","Wide from side to side."],["ferry","A boat that carries people or cars across water."],["torch","A light held in the hand, sometimes with a flame."],["sculptor","A person who makes art by shaping material."],["monument","A statue or building that helps us remember someone or something."],["inspired","Gave someone a new idea or the wish to do something."]]},"4":{"n":"Stories on Stage","w":[["audition","To try out for a part in a show."],["rehearse","To practice before a performance."],["ability","Something a person is able to do."],["actor","A person who plays a part in a show or film."],["saga","A long story about many events or adventures."],["genuine","Real and not fake."],["coiled","Curled into circles, like a rope or snake."],["whirled","Spun around quickly."],["tame","Not wild or dangerous around people."],["baroque","A style of art or music with many details."],["pulleys","Wheels with ropes that help lift heavy things."],["backdrop","The scenery behind actors on a stage."],["performance","A show for an audience."],["eminent","Well known and respected."],["peasant","A poor farmer, especially in an old story."],["stately","Grand and impressive in appearance."],["deceive","To trick someone into believing something false."],["superior","Better or higher in rank than something else."],["merciful","Kind to someone who could be punished."],["drowsy","Sleepy."],["hesitation","A short pause because you are unsure."],["burden","A heavy load or a hard problem to carry."],["reassuring","Helping someone feel less worried."],["greedily","Wanting or taking more than is fair."],["unnoticed","Not seen or noticed by anyone."]]},"5":{"n":"Teamwork","w":[["collaboration","Working with others to make or do something."],["symbiosis","When two different living things help each other."],["determination","Keeping at a task even when it is hard."],["unity","Being joined and working together as one group."],["apprehensive","Worried about what might happen."],["technical","Having to do with how a machine or skill works."],["deflected","Changed the direction of something moving."],["competition","A contest to see who does best."],["intercepted","Stopped or caught something on its way."],["sprawling","Spread out over a wide area."],["captain","The leader of a team or ship."],["force","Strength used to push or pull something."],["finals","The last games or rounds of a contest."],["meets","Sports events where people compete."],["upset","An unexpected win, or a feeling of unhappiness."],["concentrated","Gave full attention to one thing."],["disappointed","Sad because something hoped for did not happen."],["personal","Belonging to or about one person."],["littered","Covered with things left untidily."],["disbanded","Stopped being a group."],["rivalry","Competition between people or teams over time."],["donated","Gave something to help others."],["generations","People born at different times in a family or group."],["soared","Flew or rose very high."]]},"6":{"n":"Animal Behaviors","w":[["hatch","To come out of an egg."],["universal","True or found everywhere, or for everyone."],["span","The length of time or distance between two ends."],["growth","The process of becoming bigger or older."],["larvae","Young insects before they become adults."],["molt","To shed an old outer covering as a new one grows."],["unsuspecting","Not knowing that something is about to happen."],["deposited","Put something in a place and left it there."],["patch","A small area that is different from what is around it."],["cumbersome","Large or awkward and hard to carry."],["keener","Sharper or stronger than before."],["nostrils","The two openings in your nose for breathing."],["trumpet","To make a loud call like an elephant."],["flexible","Able to bend without breaking."],["siphon","A tube that moves liquid from one place to another."],["lurking","Hiding and waiting nearby."],["invisible","Not able to be seen."],["nuzzled","Rubbed or pressed a nose gently against someone."],["bared","Showed something that was covered, such as teeth."],["refused","Said no or would not do something."],["assistant","A person who helps someone with a job."],["pounce","To jump suddenly to catch something."],["nursery","A place where young children or animals are cared for."]]},"7":{"n":"Make a Difference","w":[["outreach","Work done to help people in a community."],["fellowship","Friendship and support among people in a group."],["communal","Shared by people who live or work together."],["residents","People who live in a place."],["scarce","Hard to find because there is very little."],["pollution","Harmful waste that makes air, water or land dirty."],["factories","Buildings where people and machines make things."],["vats","Very large containers for holding liquids."],["crowded","Full of people or things, with little space."],["greenhouses","Buildings with clear walls and roofs where plants grow."],["vertical","Going straight up and down."],["confesses","Admits something that was kept secret."],["forage","To search for food."],["recycled","Made old materials ready to use again."],["cable","A thick wire or rope."],["environmental","Having to do with the natural world around us."],["renewable","Able to be replaced naturally after it is used."],["converted","Changed from one form or use into another."],["resources","Useful things people can use to meet their needs."],["willing","Ready and happy to do something."],["slender","Long and thin."],["gallant","Brave and polite, especially when helping others."],["chimed","Made a ringing sound like a bell."],["preparations","Things done to get ready."],["flickered","Shone on and off quickly."],["concluded","Ended or decided after thinking."]]},"8":{"n":"Imagine! Invent!","w":[["invention","A new thing someone makes to solve a problem."],["brilliant","Very clever or very bright."],["productive","Getting useful work done."],["original","New and not copied from something else."],["valuable","Very useful or worth a lot to someone."],["device","A tool or machine made for a purpose."],["dictation","Words spoken aloud for someone else to write."],["technology","Tools and machines made using science."],["radar","A system that uses signals to find things far away."],["breakthrough","An important new discovery or success."],["contraption","An unusual machine with several parts."],["quest","A long search for something important."],["craze","Something that becomes very popular for a short time."],["era","A period of time with a special feature."],["engineer","A person who designs or builds machines and structures."],["perplexed","Confused and unsure what something means."],["dynamo","A machine that makes electrical power."],["lingers","Stays longer than expected."],["whirled","Spun around quickly."],["baffled","Very confused."],["visionary","A person who imagines new ways to do things."],["compact","Small and fitting into little space."],["singles","Picks out one person or thing from a group."],["memorable","Easy to remember because it is special."],["system","A group of parts that work together."],["innovative","Using a new and useful idea."]]},"9":{"n":"From Farm to Table","w":[["agriculture","Work that grows crops and raises animals for food."],["reap","To cut and collect crops when they are ready."],["nutrition","Getting the food your body needs to grow and stay well."],["tilling","Turning soil to get it ready for planting."],["stalk","The long stem that holds up a plant."],["dairy","Food made from milk, such as cheese or yogurt."],["curds","Soft, thick pieces of milk used to make cheese."],["tingly","Feeling tiny prickles on your skin."],["scarlet","A bright red colour."],["grove","A small group of trees."],["rotation","A turn, or a planned order that repeats."],["prepping","Getting something ready."],["storage","A place or way to keep things until needed."],["vine","A climbing plant with long stems."],["burly","Large and strong."],["shrivel","Become smaller and wrinkled as something dries."],["layout","The way things are placed in an area."],["arbor","A frame that climbing plants grow over."],["transplanted","Moved a plant to a new place to grow."],["mulch","Leaves or wood pieces spread on soil to help plants."],["blooming","Growing flowers."],["kernels","Small, edible pieces of corn or other grain."]]},"10":{"n":"Tell a Tale","w":[["myth","An old story that explains something, often with gods or heroes."],["folklore","Traditional stories passed from one generation to another."],["recount","To tell what happened in order."],["inherit","To receive something passed down by family."],["lagoon","A shallow area of water beside the sea."],["garlands","Strings of flowers or leaves used as decorations."],["belched","Sent out air or gas with a loud sound."],["cinders","Small, black pieces left after a fire."],["appease","To calm someone by giving what they want."],["barren","Unable to grow plants or produce fruit."],["tempting","Making you want to have or do something."],["quantities","Amounts of something."],["ominously","In a way that suggests something bad may happen."],["upcoming","Going to happen soon."],["proclamation","An important announcement made in public."],["pungent","Having a strong smell or taste."],["snickered","Laughed quietly in an unkind way."],["theft","Taking something that belongs to someone else."],["inspected","Looked at something carefully to check it."],["sympathetic","Showing that you care about someone's trouble."],["suspicious","Thinking something may be wrong or untrue."],["reputation","What other people think about someone."],["crafty","Clever at getting what you want, sometimes by tricking."]]}}};
+  var STORE = 'sll-classroom-screen-v1';
+  var stage = document.getElementById('stage');
+  var BGS = { sky: '#cfe6f7', sunset: '#ffb7a1', forest: '#cfe8c9', night: '#2b4a74', chalk: '#2f5a44', paper: '#f6f2e9', plain: '#f1f6fa' };
+  var state = load() || null;
+  var live = {};   // id -> {el, cleanup}
+  var zTop = 10;
+  var saveT = null;
+
+  function load() { try { return JSON.parse(localStorage.getItem(STORE)); } catch (e) { return null; } }
+  function flush() { clearTimeout(saveT); try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) {} }
+  var quiet = true; // true while loading, so start-up doesn't count as a change
+  function save() { clearTimeout(saveT); saveT = setTimeout(flush, 200); if (!quiet && typeof markChanged === 'function') markChanged(); }
+  window.addEventListener('pagehide', flush);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') flush(); });
+  function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  // ---------- sound ----------
+  var actx = null;
+  function beep(times) {
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      for (var i = 0; i < (times || 1); i++) {
+        var o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + i * 0.45;
+        o.type = 'sine'; o.frequency.value = 880; o.connect(g); g.connect(actx.destination);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.35, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.38);
+        o.start(t); o.stop(t + 0.4);
+      }
+    } catch (e) {}
+  }
+
+  // ---------- widget types ----------
+  var DEFS = {
+    timer: { title: 'Timer', color: '#e07a1f', w: 300, h: 330, data: { total: 300 }, mount: mountTimer },
+    names: { title: 'Name picker', color: '#8e44ad', w: 330, h: 260, data: { names: '', remove: false, used: [] }, mount: mountNames },
+    noise: { title: 'Noise meter', color: '#16879a', w: 340, h: 300, data: { limit: 60 }, mount: mountNoise },
+    light: { title: 'Traffic light', color: '#3f4e5e', w: 280, h: 330, data: { on: 'green' }, mount: mountLight },
+    symbol: { title: 'Work symbol', color: '#2e8b57', w: 300, h: 320, data: { s: 0 }, mount: mountSymbol },
+    clock: { title: 'Clock', color: '#2b5b84', w: 360, h: 230, data: { h12: true, more: true }, mount: mountClock },
+    word: { title: 'Word of the day', color: '#c0392b', w: 380, h: 300, data: { g: '1', m: '1', i: 0, hide: false }, mount: mountWord },
+    frames: { title: 'Sentence frames', color: '#4a6fd1', w: 440, h: 260, data: { set: 'opinion', i: 0, all: false, mine: '' }, mount: mountFrames },
+    timetable: { title: 'Today\'s timetable', color: '#5d7f2a', w: 300, h: 420, data: { now: 0, items: [{ e: '☀️', t: 'Morning meeting' }, { e: '📚', t: 'Reading' }, { e: '🍎', t: 'Snack' }, { e: '✏️', t: 'Writing' }, { e: '🛝', t: 'Recess' }, { e: '🔢', t: 'Maths' }, { e: '🍱', t: 'Lunch' }, { e: '🎒', t: 'Home time' }] }, mount: mountTimetable },
+    tasks: { title: 'Task list', color: '#7a4b2a', w: 340, h: 280, data: { items: [{ t: 'Read the story', done: false }, { t: 'Answer the questions', done: false }, { t: 'Check with a partner', done: false }] }, mount: mountTasks },
+    feelings: { title: 'How do you feel?', color: '#d6336c', w: 400, h: 300, data: { mode: 'say', sel: null, counts: {} }, mount: mountFeelings },
+    dice: { title: 'Dice', color: '#16879a', w: 380, h: 280, data: { n: 1, v: [3, 5, 2], words: false, w: [0, 0, 0, 0] }, mount: mountDice },
+    read: { title: 'Read aloud', color: '#2f9e44', w: 420, h: 260, data: { text: 'The cat is sleeping on the warm mat.', rate: 0.9, voice: '' }, mount: mountRead },
+    question: { title: 'Question of the day', color: '#0b7285', w: 420, h: 280, data: { lvl: 'easy', i: 0 }, mount: mountQuestion },
+    voice: { title: 'Voice level', color: '#5c3d99', w: 300, h: 320, data: { v: 0 }, mount: mountVoice },
+    points: { title: 'Team points', color: '#a61e4d', w: 460, h: 260, data: { teams: [{ n: 'Blue Team', c: '#2b5b84', p: 0 }, { n: 'Orange Team', c: '#e07a1f', p: 0 }, { n: 'Green Team', c: '#2e8b57', p: 0 }, { n: 'Purple Team', c: '#8e44ad', p: 0 }] }, mount: mountPoints },
+    draw: { title: 'Drawing board', color: '#495057', w: 480, h: 360, data: { c: '#1b1b1b', w: 3, strokes: [] }, mount: mountDraw },
+    spelling: { title: 'Spelling check', color: '#1864ab', w: 460, h: 330, data: { src: '1', m: '1', set: 0, i: 0, mix: false, order: [], lines: true, all: false, mine: '' }, mount: mountSpelling },
+    story: { title: 'Story map', color: '#6741d9', w: 560, h: 400, data: { layout: 'map', title: '', text: {}, nohints: false }, mount: mountStory },
+    breathe: { title: 'Breathing', color: '#1c7ed6', w: 360, h: 380, data: { pat: 'calm', rounds: 5, col: '#4dabf7' }, mount: mountBreathing },
+    mystery: { title: 'Mystery picture', color: '#e8590c', w: 420, h: 440, data: { topic: 'animals', idx: 0, n: 4, open: [], showAns: false, img: '', answer: '' }, mount: mountMystery },
+    picture: { title: 'Picture prompt', color: '#0c8599', w: 560, h: 330, data: { q: 0, all: false, img: '' }, mount: mountPicture },
+    phonics: { title: 'Phonics sound of the day', color: '#c2255c', w: 440, h: 330, data: { s: 5 }, mount: mountPhonics },
+    builder: { title: 'Word builder', color: '#5f3dc4', w: 520, h: 380, data: { chain: -1, step: 0, built: [], dig: false }, mount: mountBuilder },
+    note: { title: 'Note', color: '#b8860b', w: 300, h: 220, data: { text: '', c: '#fff6c7' }, mount: mountNote }
+  };
+
+  function nextId() { return 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+
+  function addWidget(type, at) {
+    var d = DEFS[type], r = stage.getBoundingClientRect();
+    var n = state.widgets.length;
+    var w = Math.min(d.w, r.width - 20), h = Math.min(d.h, r.height - 20);
+    var spot = at || freeSpot(w, h, r);
+    var wd = { id: nextId(), type: type, w: w, h: h, x: spot.x, y: spot.y, data: JSON.parse(JSON.stringify(d.data)) };
+    state.widgets.push(wd); render(wd); save(); updateHint();
+  }
+
+  // Find the place where a new widget overlaps the others least (top-left first)
+  function freeSpot(w, h, r) {
+    var best = null, bestA = Infinity, step = 24;
+    for (var y = 54; y <= Math.max(54, r.height - h - 8); y += step) {
+      for (var x = 12; x <= Math.max(12, r.width - w - 8); x += step) {
+        var a = 0;
+        state.widgets.forEach(function (o) {
+          var ox = Math.max(0, Math.min(x + w, o.x + o.w) - Math.max(x, o.x)), oy = Math.max(0, Math.min(y + h, o.y + o.h) - Math.max(y, o.y));
+          a += ox * oy;
+        });
+        if (a < bestA) { bestA = a; best = { x: x, y: y }; if (!a) return best; }
+      }
+    }
+    return best || { x: 12, y: 54 };
+  }
+
+  function removeWidget(id) {
+    if (live[id]) { if (live[id].cleanup) live[id].cleanup(); live[id].el.remove(); delete live[id]; }
+    state.widgets = state.widgets.filter(function (w) { return w.id !== id; });
+    save(); updateHint();
+  }
+
+  function render(wd) {
+    var d = DEFS[wd.type];
+    var box = el('div', 'w'); box.style.setProperty('--wc', d.color);
+    var head = el('div', 'w-head', '<span class="w-title">' + d.title + '</span>');
+    var x = el('button', 'w-x', '×'); x.title = 'Close'; x.setAttribute('aria-label', 'Close ' + d.title);
+    head.appendChild(x);
+    var body = el('div', 'w-body');
+    var rs = el('div', 'w-resize');
+    box.appendChild(head); box.appendChild(body); box.appendChild(rs);
+    box.style.zIndex = ++zTop;
+    stage.appendChild(box);
+    place(box, wd);
+    x.onclick = function () { removeWidget(wd.id); };
+    box.addEventListener('pointerdown', function () { box.style.zIndex = ++zTop; }, true);
+    drag(head, box, wd, false); drag(rs, box, wd, true);
+    var cleanup = d.mount(body, wd, save, head);
+    live[wd.id] = { el: box, cleanup: cleanup };
+  }
+
+  function place(box, wd) {
+    var r = stage.getBoundingClientRect();
+    wd.w = Math.max(160, Math.min(wd.w, r.width)); wd.h = Math.max(120, Math.min(wd.h, r.height));
+    wd.x = Math.max(0, Math.min(wd.x, r.width - wd.w)); wd.y = Math.max(0, Math.min(wd.y, r.height - wd.h));
+    box.style.left = wd.x + 'px'; box.style.top = wd.y + 'px'; box.style.width = wd.w + 'px'; box.style.height = wd.h + 'px';
+  }
+
+  function drag(handle, box, wd, resize) {
+    handle.addEventListener('pointerdown', function (e) {
+      if (e.target.closest('.w-x')) return;
+      e.preventDefault();
+      var sx = e.clientX, sy = e.clientY, ox = wd.x, oy = wd.y, ow = wd.w, oh = wd.h;
+      handle.setPointerCapture(e.pointerId);
+      function mv(ev) {
+        var dx = ev.clientX - sx, dy = ev.clientY - sy;
+        if (resize) { wd.w = ow + dx; wd.h = oh + dy; } else { wd.x = ox + dx; wd.y = oy + dy; }
+        place(box, wd);
+      }
+      function up() { handle.removeEventListener('pointermove', mv); handle.removeEventListener('pointerup', up); handle.removeEventListener('pointercancel', up); save(); }
+      handle.addEventListener('pointermove', mv); handle.addEventListener('pointerup', up); handle.addEventListener('pointercancel', up);
+    });
+  }
+
+  // ---------- Timer ----------
+  function mountTimer(body, wd, save) {
+    var left = wd.data.total, running = false, endAt = 0, iv = null;
+    var fill = el('div', 'fill', '<div class="t-ring"><div><div class="t-time"></div></div></div>');
+    var mini = el('div', 'mini');
+    mini.innerHTML = '<button data-m="-1">−1 min</button><button class="go" data-a="go">Start</button><button data-m="1">+1 min</button><button data-a="reset">Reset</button>' +
+      '<button data-s="60">1</button><button data-s="180">3</button><button data-s="300">5</button><button data-s="600">10</button><button data-s="900">15</button>';
+    body.appendChild(fill); body.appendChild(mini);
+    var ring = fill.querySelector('.t-ring'), tm = fill.querySelector('.t-time'), go = mini.querySelector('[data-a=go]');
+    function show() {
+      var s = Math.max(0, Math.ceil(left)), m = Math.floor(s / 60);
+      tm.textContent = m + ':' + String(s % 60).padStart(2, '0');
+      ring.style.setProperty('--p', wd.data.total ? Math.max(0, left / wd.data.total) : 0);
+      go.textContent = running ? 'Pause' : (left < wd.data.total && left > 0 ? 'Resume' : 'Start');
+    }
+    function tick() {
+      left = (endAt - Date.now()) / 1000;
+      if (left <= 0) { left = 0; stop(); body.classList.add('t-done'); beep(3); setTimeout(function () { body.classList.remove('t-done'); }, 3200); }
+      show();
+    }
+    function stop() { running = false; clearInterval(iv); }
+    function start() { if (left <= 0) left = wd.data.total; running = true; endAt = Date.now() + left * 1000; iv = setInterval(tick, 200); beep(0); }
+    mini.onclick = function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.a === 'go') { running ? stop() : start(); }
+      else if (b.dataset.a === 'reset') { stop(); left = wd.data.total; }
+      else if (b.dataset.s) { stop(); wd.data.total = +b.dataset.s; left = wd.data.total; save(); }
+      else if (b.dataset.m) {
+        var add = +b.dataset.m * 60;
+        if (running) { endAt += add * 1000; left += add; wd.data.total = Math.max(wd.data.total + add, 1); }
+        else { wd.data.total = Math.max(60, Math.min(5940, (left > 0 ? left : wd.data.total) + add)); left = wd.data.total; }
+        save();
+      }
+      show();
+    };
+    show();
+    return function () { stop(); };
+  }
+
+  // ---------- Name picker ----------
+  function mountNames(body, wd, save) {
+    var fill = el('div', 'fill', '<div class="n-name"></div><div class="n-sub"></div>');
+    var ta = el('textarea', 'n-edit'); ta.placeholder = 'Type or paste names, one per line'; ta.value = wd.data.names;
+    var mini = el('div', 'mini', '<button class="go" data-a="pick">Pick a name</button><button data-a="edit">Edit names</button><button data-a="rm">Don\'t repeat</button><button data-a="reset">Reset</button>');
+    body.appendChild(fill); body.appendChild(ta); body.appendChild(mini);
+    var nm = fill.querySelector('.n-name'), sub = fill.querySelector('.n-sub'), rm = mini.querySelector('[data-a=rm]');
+    var editing = !wd.data.names.trim(), spinT = null;
+    function names() { return wd.data.names.split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean); }
+    function pool() { var n = names(); return wd.data.remove ? n.filter(function (x) { return wd.data.used.indexOf(x) < 0; }) : n; }
+    function view() {
+      ta.style.display = editing ? '' : 'none'; fill.style.display = editing ? 'none' : '';
+      mini.querySelector('[data-a=edit]').textContent = editing ? 'Done' : 'Edit names';
+      rm.classList.toggle('on', wd.data.remove);
+      var n = names().length, p = pool().length;
+      if (!nm.textContent) nm.textContent = n ? 'Ready!' : 'Add names';
+      sub.textContent = n ? (wd.data.remove ? p + ' of ' + n + ' left' : n + ' names') : '';
+    }
+    mini.onclick = function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      var a = b.dataset.a;
+      if (a === 'edit') { editing = !editing; if (!editing) { wd.data.names = ta.value; wd.data.used = []; nm.textContent = ''; save(); } }
+      if (a === 'rm') { wd.data.remove = !wd.data.remove; wd.data.used = []; save(); }
+      if (a === 'reset') { wd.data.used = []; nm.textContent = 'Ready!'; save(); }
+      if (a === 'pick') {
+        if (editing) { wd.data.names = ta.value; editing = false; wd.data.used = []; save(); }
+        var p = pool();
+        if (!p.length) { nm.textContent = names().length ? 'Everyone picked!' : 'Add names'; view(); return; }
+        clearInterval(spinT); var k = 0, all = names();
+        nm.classList.add('spin');
+        spinT = setInterval(function () {
+          nm.textContent = all[Math.floor(Math.random() * all.length)];
+          if (++k > 14) {
+            clearInterval(spinT); nm.classList.remove('spin');
+            var pick = p[Math.floor(Math.random() * p.length)];
+            nm.textContent = pick; if (wd.data.remove) wd.data.used.push(pick); save(); beep(1); view();
+          }
+        }, 70);
+      }
+      view();
+    };
+    ta.addEventListener('input', function () { wd.data.names = ta.value; save(); });
+    view();
+    return function () { clearInterval(spinT); };
+  }
+
+  // ---------- Noise meter ----------
+  function mountNoise(body, wd, save) {
+    var fill = el('div', 'fill', '<div class="z-face">🙂</div><div class="z-meter"><div class="z-bar"></div><div class="z-limit"></div></div><div class="z-msg">Press Start to listen</div>');
+    var mini = el('div', 'mini', '<button class="go" data-a="go">Start</button><label style="display:flex;align-items:center;gap:6px;font-size:.8rem;font-weight:700;color:var(--blue)">Limit <input type="range" min="15" max="95" value="' + wd.data.limit + '"></label>');
+    body.appendChild(fill); body.appendChild(mini);
+    var bar = fill.querySelector('.z-bar'), lim = fill.querySelector('.z-limit'), msg = fill.querySelector('.z-msg'), face = fill.querySelector('.z-face');
+    var range = mini.querySelector('input'), go = mini.querySelector('[data-a=go]');
+    var stream = null, ctx = null, an = null, raf = 0, lvl = 0, over = 0, lastBeep = 0;
+    function setLimit() { lim.style.left = 'calc(' + wd.data.limit + '% - 2px)'; }
+    function loop() {
+      var buf = new Uint8Array(an.fftSize); an.getByteTimeDomainData(buf);
+      var sum = 0; for (var i = 0; i < buf.length; i++) { var v = (buf[i] - 128) / 128; sum += v * v; }
+      var rms = Math.sqrt(sum / buf.length);
+      var target = Math.min(100, Math.max(0, (20 * Math.log10(rms + 1e-6) + 55) * 2.1));
+      lvl += (target - lvl) * (target > lvl ? 0.35 : 0.08);
+      bar.style.width = lvl + '%'; bar.style.setProperty('--full', (10000 / Math.max(lvl, 1)) + '%');
+      if (lvl > wd.data.limit) over++; else over = Math.max(0, over - 2);
+      var loud = over > 20;
+      body.classList.toggle('z-loud', loud);
+      face.textContent = loud ? '😣' : lvl > wd.data.limit * 0.75 ? '😐' : '🙂';
+      msg.textContent = loud ? 'Too loud!' : lvl > wd.data.limit * 0.75 ? 'Getting loud…' : 'Nice and calm';
+      if (loud && Date.now() - lastBeep > 4000) { lastBeep = Date.now(); beep(1); }
+      raf = requestAnimationFrame(loop);
+    }
+    function stop() {
+      cancelAnimationFrame(raf);
+      if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
+      if (ctx) ctx.close().catch(function () {});
+      stream = ctx = an = null; go.textContent = 'Start'; body.classList.remove('z-loud'); bar.style.width = '0';
+    }
+    go.onclick = function () {
+      if (stream) { stop(); msg.textContent = 'Stopped'; return; }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { msg.textContent = 'This browser can\'t use the microphone'; return; }
+      msg.textContent = 'Allow the microphone…';
+      navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }).then(function (s) {
+        stream = s; ctx = new (window.AudioContext || window.webkitAudioContext)();
+        an = ctx.createAnalyser(); an.fftSize = 1024; ctx.createMediaStreamSource(s).connect(an);
+        go.textContent = 'Stop'; loop();
+      }).catch(function () { msg.textContent = 'Microphone blocked. Check the browser\'s permission.'; });
+    };
+    range.oninput = function () { wd.data.limit = +range.value; setLimit(); save(); };
+    setLimit();
+    return stop;
+  }
+
+  // ---------- Traffic light ----------
+  function mountLight(body, wd, save) {
+    var LABELS = { red: 'Stop and look', amber: 'Finish up', green: 'Work time' };
+    var wrap = el('div', 'l-wrap', '<div class="l-box"><button class="l-red" data-c="red" aria-label="Red"></button><button class="l-amber" data-c="amber" aria-label="Amber"></button><button class="l-green" data-c="green" aria-label="Green"></button></div><div class="l-label"></div>');
+    body.appendChild(wrap);
+    var label = wrap.querySelector('.l-label');
+    function show() {
+      wrap.querySelectorAll('[data-c]').forEach(function (b) { b.classList.toggle('on', b.dataset.c === wd.data.on); });
+      label.textContent = LABELS[wd.data.on]; label.style.color = { red: '#c0392b', amber: '#b9770e', green: '#1e7d50' }[wd.data.on];
+    }
+    wrap.onclick = function (e) { var b = e.target.closest('[data-c]'); if (!b) return; wd.data.on = b.dataset.c; save(); show(); };
+    show();
+  }
+
+  // ---------- Work symbols ----------
+  var SYMBOLS = [['🤫', 'Silent work'], ['🗣️', 'Partner talk'], ['👥', 'Group work'], ['✋', 'Hands up to speak'], ['👀', 'Eyes on me'], ['📖', 'Quiet reading'], ['✏️', 'Writing time'], ['🙋', 'Ask 3, then me'], ['🧹', 'Tidy up'], ['🚶', 'Line up']];
+  function mountSymbol(body, wd, save) {
+    var fill = el('div', 'fill', '<div class="s-icon"></div><div class="s-label"></div>');
+    var mini = el('div', 'mini');
+    SYMBOLS.forEach(function (s, i) { var b = el('button', '', s[0]); b.title = s[1]; b.dataset.i = i; mini.appendChild(b); });
+    body.appendChild(fill); body.appendChild(mini);
+    function show() {
+      var s = SYMBOLS[wd.data.s] || SYMBOLS[0];
+      fill.querySelector('.s-icon').textContent = s[0]; fill.querySelector('.s-label').textContent = s[1];
+      mini.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', +b.dataset.i === wd.data.s); });
+    }
+    mini.onclick = function (e) { var b = e.target.closest('button'); if (!b) return; wd.data.s = +b.dataset.i; save(); show(); };
+    show();
+  }
+
+  // ---------- Clock ----------
+  var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  function mountClock(body, wd, save) {
+    var fill = el('div', 'fill', '<div class="c-time"></div><div class="c-date"></div><div class="c-more"></div>');
+    var mini = el('div', 'mini', '<button data-a="h">12 / 24 hour</button><button data-a="m">Yesterday & tomorrow</button>');
+    body.appendChild(fill); body.appendChild(mini);
+    function tick() {
+      var d = new Date(), h = d.getHours(), m = String(d.getMinutes()).padStart(2, '0');
+      var t = wd.data.h12 ? ((h % 12) || 12) + ':' + m + ' <span style="font-size:.4em">' + (h < 12 ? 'am' : 'pm') + '</span>' : String(h).padStart(2, '0') + ':' + m;
+      fill.querySelector('.c-time').innerHTML = t;
+      fill.querySelector('.c-date').textContent = 'Today is ' + DAYS[d.getDay()] + ', ' + d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear() + '.';
+      fill.querySelector('.c-more').innerHTML = wd.data.more ? 'Yesterday was ' + DAYS[(d.getDay() + 6) % 7] + '.<br>Tomorrow will be ' + DAYS[(d.getDay() + 1) % 7] + '.' : '';
+      mini.querySelector('[data-a=m]').classList.toggle('on', wd.data.more);
+    }
+    mini.onclick = function (e) { var b = e.target.closest('button'); if (!b) return; if (b.dataset.a === 'h') wd.data.h12 = !wd.data.h12; else wd.data.more = !wd.data.more; save(); tick(); };
+    tick(); var iv = setInterval(tick, 1000);
+    return function () { clearInterval(iv); };
+  }
+
+  // ---------- Word of the day ----------
+  function mountWord(body, wd, save) {
+    var fill = el('div', 'fill', '<div class="v-word"></div><div class="v-def"></div><div class="v-tag"></div>');
+    var mini = el('div', 'mini');
+    var gs = el('select'); ['1', '2', '3'].forEach(function (g) { var o = el('option', '', 'Grade ' + g); o.value = g; gs.appendChild(o); });
+    var ms = el('select');
+    var nb = el('button', 'go', 'New word'), hb = el('button', '', 'Hide meaning');
+    mini.appendChild(gs); mini.appendChild(ms); mini.appendChild(nb); mini.appendChild(hb);
+    body.appendChild(fill); body.appendChild(mini);
+    var def = fill.querySelector('.v-def');
+    function mods() {
+      ms.innerHTML = '';
+      Object.keys(INTO[wd.data.g]).sort(function (a, b) { return a - b; }).forEach(function (m) {
+        var o = el('option', '', 'Module ' + m + ': ' + esc(INTO[wd.data.g][m].n)); o.value = m; ms.appendChild(o);
+      });
+      ms.value = wd.data.m;
+    }
+    function show() {
+      var mod = INTO[wd.data.g][wd.data.m], w = mod.w[wd.data.i % mod.w.length];
+      fill.querySelector('.v-word').textContent = w[0];
+      def.textContent = w[1]; def.classList.toggle('hide', wd.data.hide);
+      fill.querySelector('.v-tag').textContent = 'Grade ' + wd.data.g + ' · Module ' + wd.data.m + ': ' + mod.n;
+      hb.classList.toggle('on', wd.data.hide);
+    }
+    function rnd() { var n = INTO[wd.data.g][wd.data.m].w.length, j; do { j = Math.floor(Math.random() * n); } while (n > 1 && j === wd.data.i); wd.data.i = j; }
+    gs.value = wd.data.g; mods();
+    gs.onchange = function () { wd.data.g = gs.value; wd.data.m = '1'; mods(); rnd(); save(); show(); };
+    ms.onchange = function () { wd.data.m = ms.value; rnd(); save(); show(); };
+    nb.onclick = function () { rnd(); save(); show(); };
+    hb.onclick = function () { wd.data.hide = !wd.data.hide; save(); show(); };
+    def.onclick = function () { if (def.classList.contains('hide')) def.classList.remove('hide'); };
+    show();
+  }
+
+  // ---------- Sentence frames ----------
+  var FRAMES = {
+    opinion: ['Giving opinions', ['I think ___ because ___.', 'In my opinion, ___.', 'My favourite ___ is ___ because ___.', 'I like ___, but I don\'t like ___.', 'I believe ___ because ___.']],
+    agree: ['Agree and disagree', ['I agree with ___ because ___.', 'I disagree with ___ because ___.', 'I see your point, but ___.', 'That\'s a good idea. Also, ___.', 'I think so too, because ___.']],
+    help: ['Asking for help', ['Can you help me with ___, please?', 'What does ___ mean?', 'How do you spell ___?', 'Can I borrow ___, please?', 'Can you say that again, please?', 'May I go to the ___, please?']],
+    partner: ['Partner talk', ['What do you think about ___?', 'Can you tell me more about ___?', 'Why do you think ___?', 'My idea is ___.', 'Your turn. What ___?', 'I like your idea because ___.']],
+    retell: ['Retelling a story', ['The story is about ___.', 'At the beginning, ___.', 'Then, ___.', 'The problem is ___.', 'In the end, ___.', 'My favourite part is ___ because ___.']],
+    describe: ['Describing', ['It is ___ and ___.', 'It looks like ___.', 'It has ___.', 'It feels ___.', 'I can see ___.', 'It is used for ___.']],
+    compare: ['Comparing', ['___ is bigger than ___.', '___ and ___ are both ___.', '___ is different from ___ because ___.', 'I like ___ more than ___ because ___.']],
+    mine: ['My frames', []]
+  };
+  function frameHtml(t) { return esc(t).replace(/_{2,}([.,?!;:]*)/g, '<span style="white-space:nowrap"><span class="f-blank">&nbsp;</span>$1</span>'); }
+  function mountFrames(body, wd, save) {
+    var fill = el('div', 'fill', '<div class="f-set"></div><div class="f-frame"></div>');
+    var list = el('div', 'f-list'), ta = el('textarea', 'f-edit');
+    ta.placeholder = 'Type your own frames, one per line. Use ___ for a blank.'; ta.value = wd.data.mine || '';
+    var mini = el('div', 'mini'), sel = el('select');
+    Object.keys(FRAMES).forEach(function (k) { var o = el('option', '', FRAMES[k][0]); o.value = k; sel.appendChild(o); });
+    mini.appendChild(sel);
+    mini.insertAdjacentHTML('beforeend', '<button data-a="prev" aria-label="Previous">◀</button><button class="go" data-a="next">Next ▶</button><button data-a="all">Show all</button><button data-a="edit">Edit</button>');
+    body.appendChild(fill); body.appendChild(list); body.appendChild(ta); body.appendChild(mini);
+    var editB = mini.querySelector('[data-a=edit]'), allB = mini.querySelector('[data-a=all]');
+    function frames() { return wd.data.set === 'mine' ? (wd.data.mine || '').split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean) : FRAMES[wd.data.set][1]; }
+    function show() {
+      var f = frames(), editing = wd.data.set === 'mine' && (wd.data.editing || !f.length);
+      editB.style.display = wd.data.set === 'mine' ? '' : 'none'; editB.textContent = editing ? 'Done' : 'Edit';
+      ta.style.display = editing ? '' : 'none';
+      list.style.display = !editing && wd.data.all ? '' : 'none';
+      fill.style.display = !editing && !wd.data.all ? '' : 'none';
+      allB.classList.toggle('on', !!wd.data.all);
+      fill.querySelector('.f-set').textContent = FRAMES[wd.data.set][0];
+      fill.querySelector('.f-frame').innerHTML = f.length ? frameHtml(f[wd.data.i % f.length]) : 'Add your own frames';
+      list.innerHTML = f.map(function (t) { return '<div>' + frameHtml(t) + '</div>'; }).join('');
+    }
+    sel.value = wd.data.set;
+    sel.onchange = function () { wd.data.set = sel.value; wd.data.i = 0; save(); show(); };
+    ta.oninput = function () { wd.data.mine = ta.value; save(); };
+    mini.onclick = function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      var n = frames().length || 1, a = b.dataset.a;
+      if (a === 'next') { wd.data.i = (wd.data.i + 1) % n; wd.data.all = false; }
+      if (a === 'prev') { wd.data.i = (wd.data.i - 1 + n) % n; wd.data.all = false; }
+      if (a === 'all') wd.data.all = !wd.data.all;
+      if (a === 'edit') { wd.data.editing = !(wd.data.editing || !frames().length); wd.data.i = 0; }
+      save(); show();
+    };
+    show();
+  }
+
+  // ---------- Visual timetable ----------
+  var TT_ICONS = [['☀️', 'Morning meeting'], ['📚', 'Reading'], ['✏️', 'Writing'], ['🔤', 'Phonics'], ['🗣️', 'ESL'], ['🔢', 'Maths'], ['🔬', 'Science'], ['🌍', 'Social studies'], ['🎨', 'Art'], ['🎵', 'Music'], ['⚽', 'PE'], ['💻', 'Computers'], ['📖', 'Library'], ['🍎', 'Snack'], ['🍱', 'Lunch'], ['🛝', 'Recess'], ['🧘', 'Quiet time'], ['🧹', 'Tidy up'], ['🎒', 'Home time'], ['⭐', 'Special']];
+  function mountTimetable(body, wd, save) {
+    var view = el('div', 'tt'), ed = el('div', 'tt-ed');
+    var mini = el('div', 'mini', '<button data-a="back">◀ Back</button><button class="go" data-a="fwd">Next ▶</button><button data-a="edit">Edit</button>');
+    body.appendChild(view); body.appendChild(ed); body.appendChild(mini);
+    var editing = false;
+    function show() {
+      view.style.display = editing ? 'none' : ''; ed.style.display = editing ? '' : 'none';
+      mini.querySelector('[data-a=edit]').textContent = editing ? 'Done' : 'Edit';
+      mini.querySelector('[data-a=back]').style.display = mini.querySelector('[data-a=fwd]').style.display = editing ? 'none' : '';
+      if (editing) { drawEd(); return; }
+      view.innerHTML = '';
+      wd.data.items.forEach(function (it, i) {
+        var cls = i < wd.data.now ? 'done' : i === wd.data.now ? 'now' : i === wd.data.now + 1 ? 'next' : '';
+        var r = el('div', 'tt-row ' + cls, '<span class="e">' + it.e + '</span><span>' + esc(it.t) + '</span>' + (cls === 'now' ? '<span class="tag">Now</span>' : cls === 'next' ? '<span class="tag">Next</span>' : ''));
+        r.onclick = function () { wd.data.now = i; save(); show(); };
+        view.appendChild(r);
+      });
+      var cur = view.querySelector('.now'); if (cur) cur.scrollIntoView({ block: 'nearest' });
+    }
+    function drawEd() {
+      ed.innerHTML = '';
+      wd.data.items.forEach(function (it, i) {
+        var row = el('div'), s = el('select'), inp = el('input'), x = el('button', '', '✕');
+        TT_ICONS.forEach(function (ic) { var o = el('option', '', ic[0]); o.value = ic[0]; s.appendChild(o); });
+        s.value = it.e; inp.value = it.t; x.setAttribute('aria-label', 'Remove');
+        s.onchange = function () { it.e = s.value; var m = TT_ICONS.filter(function (ic) { return ic[0] === s.value; })[0]; if (m && (!it.t || TT_ICONS.some(function (ic) { return ic[1] === it.t; }))) { it.t = m[1]; inp.value = it.t; } save(); };
+        inp.oninput = function () { it.t = inp.value; save(); };
+        x.onclick = function () { wd.data.items.splice(i, 1); wd.data.now = Math.min(wd.data.now, Math.max(0, wd.data.items.length - 1)); save(); drawEd(); };
+        row.appendChild(s); row.appendChild(inp); row.appendChild(x); ed.appendChild(row);
+      });
+      var add = el('button', '', '+ Add a lesson'); add.style.cssText = 'width:100%;background:var(--blue-soft);color:var(--blue);font-weight:700;padding:7px;height:auto';
+      add.onclick = function () { wd.data.items.push({ e: '⭐', t: 'Special' }); save(); drawEd(); ed.scrollTop = ed.scrollHeight; };
+      ed.appendChild(add);
+    }
+    mini.onclick = function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      var n = wd.data.items.length;
+      if (b.dataset.a === 'fwd') wd.data.now = Math.min(n - 1, wd.data.now + 1);
+      if (b.dataset.a === 'back') wd.data.now = Math.max(0, wd.data.now - 1);
+      if (b.dataset.a === 'edit') editing = !editing;
+      save(); show();
+    };
+    show();
+  }
+
+  // ---------- Task list ----------
+  function mountTasks(body, wd, save) {
+    var view = el('div', 'tk'), ta = el('textarea', 'n-edit'), sum = el('div', 'tk-sum');
+    ta.placeholder = 'Type the steps, one per line'; 
+    var mini = el('div', 'mini', '<button data-a="edit">Edit steps</button><button data-a="reset">Untick all</button>');
+    body.appendChild(view); body.appendChild(ta); body.appendChild(sum); body.appendChild(mini);
+    var editing = !wd.data.items.length;
+    function show() {
+      view.style.display = sum.style.display = editing ? 'none' : ''; ta.style.display = editing ? '' : 'none';
+      mini.querySelector('[data-a=edit]').textContent = editing ? 'Done' : 'Edit steps';
+      if (editing) { ta.value = wd.data.items.map(function (i) { return i.t; }).join('\n'); return; }
+      view.innerHTML = '';
+      wd.data.items.forEach(function (it, i) {
+        var r = el('div', 'tk-row' + (it.done ? ' done' : ''), '<span class="n">' + (it.done ? '✓' : i + 1) + '</span><span>' + esc(it.t) + '</span>');
+        r.onclick = function () { it.done = !it.done; save(); show(); if (wd.data.items.every(function (x) { return x.done; })) beep(2); };
+        view.appendChild(r);
+      });
+      var d = wd.data.items.filter(function (x) { return x.done; }).length, n = wd.data.items.length;
+      sum.textContent = n && d === n ? 'All done! 🎉' : d + ' of ' + n + ' done';
+      sum.classList.toggle('all', n > 0 && d === n);
+    }
+    mini.onclick = function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.a === 'edit') {
+        if (editing) {
+          var old = {}; wd.data.items.forEach(function (i) { old[i.t] = i.done; });
+          wd.data.items = ta.value.split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean).map(function (t) { return { t: t, done: !!old[t] }; });
+        }
+        editing = !editing;
+      }
+      if (b.dataset.a === 'reset') wd.data.items.forEach(function (i) { i.done = false; });
+      save(); show();
+    };
+    show();
+  }
+
+  // ---------- Feelings check-in ----------
+  var FEELINGS = [['😄', 'happy'], ['🙂', 'calm'], ['🤩', 'excited'], ['😴', 'tired'], ['😢', 'sad'], ['😟', 'worried'], ['😠', 'angry'], ['🤒', 'sick']];
+  function mountFeelings(body, wd, save) {
+    var grid = el('div', 'fe-grid'), big = el('div', 'fill', '<div class="fe-big"></div><div class="fe-say"></div>');
+    var mini = el('div', 'mini', '<button data-a="back">◀ All feelings</button><button data-a="mode">Class count</button><button data-a="reset">Reset count</button>');
+    body.appendChild(grid); body.appendChild(big); body.appendChild(mini);
+    function show() {
+      var count = wd.data.mode === 'count';
+      mini.querySelector('[data-a=mode]').classList.toggle('on', count);
+      mini.querySelector('[data-a=reset]').style.display = count ? '' : 'none';
+      mini.querySelector('[data-a=back]').style.display = wd.data.sel != null && !count ? '' : 'none';
+      var showBig = wd.data.sel != null && !count;
+      grid.style.display = showBig ? 'none' : ''; big.style.display = showBig ? '' : 'none';
+      if (showBig) {
+        var f = FEELINGS[wd.data.sel];
+        big.querySelector('.fe-big').textContent = f[0];
+        big.querySelector('.fe-say').innerHTML = 'I feel <u>' + f[1] + '</u> because ' + frameHtml('___.');
+        return;
+      }
+      grid.innerHTML = '';
+      FEELINGS.forEach(function (f, i) {
+        var c = wd.data.counts[i] || 0;
+        var b = el('button', '', '<span class="e">' + f[0] + '</span><span class="l">' + f[1] + '</span>' + (count && c ? '<span class="c">' + c + '</span>' : ''));
+        b.onclick = function () { if (count) wd.data.counts[i] = c + 1; else wd.data.sel = i; save(); show(); };
+        grid.appendChild(b);
+      });
+    }
+    mini.onclick = function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.a === 'back') wd.data.sel = null;
+      if (b.dataset.a === 'mode') { wd.data.mode = wd.data.mode === 'count' ? 'say' : 'count'; wd.data.sel = null; }
+      if (b.dataset.a === 'reset') wd.data.counts = {};
+      save(); show();
+    };
+    show();
+  }
+
+  // ---------- Dice ----------
+  var PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+  var WORD_DICE = [
+    ['Who', '#2b5b84', ['A cat', 'My teacher', 'A robot', 'Two friends', 'A dragon', 'My brother']],
+    ['Did what', '#e07a1f', ['ate a pizza', 'found a key', 'lost a shoe', 'built a tower', 'sang a song', 'chased a ball']],
+    ['Where', '#2e8b57', ['in the park', 'at school', 'on the moon', 'under the bed', 'at the beach', 'in the kitchen']],
+    ['When', '#8e44ad', ['yesterday', 'after lunch', 'last night', 'on Monday', 'this morning', 'in the summer']]
+  ];
+  function mountDice(body, wd, save) {
+    var area = el('div'); area.style.cssText = 'flex:1;min-height:0;display:flex;flex-direction:column';
+    var mini = el('div', 'mini', '<button class="go" data-a="roll">Roll</button><button data-n="1">1 die</button><button data-n="2">2 dice</button><button data-n="3">3 dice</button><button data-a="words">Story dice</button>');
+    body.appendChild(area); body.appendChild(mini);
+    var rolling = false, iv = null;
+    function face(v) { var d = el('div', 'd-die'); for (var i = 0; i < 9; i++) d.appendChild(el('i', PIPS[v].indexOf(i) > -1 ? 'on' : '')); return d; }
+    function show() {
+      area.innerHTML = '';
+      mini.querySelectorAll('[data-n]').forEach(function (b) { b.classList.toggle('on', !wd.data.words && +b.dataset.n === wd.data.n); });
+      mini.querySelector('[data-a=words]').classList.toggle('on', !!wd.data.words);
+      if (wd.data.words) {
+        var g = el('div', 'd-words');
+        WORD_DICE.forEach(function (d, i) { var c = el('div', 'd-word', '<small>' + d[0] + '</small><b>' + esc(d[2][wd.data.w[i]]) + '</b>'); c.style.setProperty('--dc', d[1]); g.appendChild(c); });
+        area.appendChild(g);
+        if (!rolling) area.appendChild(el('div', 'd-sent', esc(WORD_DICE.map(function (d, i) { return d[2][wd.data.w[i]]; }).join(' ')) + '.'));
+      } else {
+        var row = el('div', 'd-row');
+        wd.data.v.slice(0, wd.data.n).forEach(function (v) { row.appendChild(face(v)); });
+        area.appendChild(row);
+        if (wd.data.n > 1 && !rolling) area.appendChild(el('div', 'd-total', 'Total: ' + wd.data.v.slice(0, wd.data.n).reduce(function (a, b) { return a + b; }, 0)));
+      }
+      body.classList.toggle('d-roll', rolling);
+    }
+    function randomise() { wd.data.v = [0, 0, 0].map(function () { return 1 + Math.floor(Math.random() * 6); }); wd.data.w = WORD_DICE.map(function () { return Math.floor(Math.random() * 6); }); }
+    function roll() {
+      if (rolling) return; rolling = true; var k = 0;
+      clearInterval(iv);
+      iv = setInterval(function () { randomise(); show(); if (++k > 9) { clearInterval(iv); rolling = false; randomise(); save(); show(); beep(1); } }, 80);
+    }
+    mini.onclick = function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.a === 'roll') { roll(); return; }
+      if (b.dataset.n) { wd.data.n = +b.dataset.n; wd.data.words = false; }
+      if (b.dataset.a === 'words') wd.data.words = !wd.data.words;
+      save(); show();
+    };
+    area.onclick = roll;
+    show();
+    return function () { clearInterval(iv); };
+  }
+
+  // ---------- speech helper ----------
+  var synth = window.speechSynthesis || null;
+  function englishVoices() { return synth ? synth.getVoices().filter(function (v) { return /^en[-_]/i.test(v.lang); }) : []; }
+  function speak(text, rate, voiceName, onWord, onEnd) {
+    if (!synth) return false;
+    synth.cancel();
+    var u = new SpeechSynthesisUtterance(text);
+    u.rate = rate || 0.9; u.lang = 'en-US';
+    var v = englishVoices().filter(function (x) { return x.name === voiceName; })[0] || englishVoices()[0];
+    if (v) { u.voice = v; u.lang = v.lang; }
+    if (onWord) u.onboundary = function (e) { if (e.name === 'word' || e.name === undefined) onWord(e.charIndex); };
+    u.onend = u.onerror = function () { if (onEnd) onEnd(); };
+    synth.speak(u);
+    return true;
+  }
+
+  // ---------- Read aloud ----------
+  function mountRead(body, wd, save) {
+    var fill = el('div', 'fill', '<div class="ra-text"></div>');
+    var ta = el('textarea', 'n-edit'); ta.placeholder = 'Type a word or sentence to hear it read aloud';
+    var mini = el('div', 'mini', '<button class="go" data-a="say">🔊 Read</button><button class="rate" data-r="0.6">🐢 Slow</button><button class="rate" data-r="0.9">Normal</button><button class="rate" data-r="1.15">🐇 Fast</button><button data-a="edit">Edit</button>');
+    var vs = el('select'); vs.title = 'Voice'; mini.appendChild(vs);
+    body.appendChild(fill); body.appendChild(ta); body.appendChild(mini);
+    var txt = fill.querySelector('.ra-text'), editing = !wd.data.text, spans = [];
+    function fillVoices() {
+      var list = englishVoices(); vs.innerHTML = '';
+      if (!list.length) { vs.style.display = 'none'; return; }
+      vs.style.display = '';
+      list.forEach(function (v) { var o = el('option', '', esc(v.name.replace(/^(Microsoft|Google)\s*/, '') + ' (' + v.lang + ')')); o.value = v.name; vs.appendChild(o); });
+      if (wd.data.voice && list.some(function (v) { return v.name === wd.data.voice; })) vs.value = wd.data.voice;
+    }
+    function show() {
+      ta.style.display = editing ? '' : 'none'; fill.style.display = editing ? 'none' : '';
+      mini.querySelector('[data-a=edit]').textContent = editing ? 'Done' : 'Edit';
+      mini.querySelectorAll('[data-r]').forEach(function (b) { b.classList.toggle('on', +b.dataset.r === wd.data.rate); });
+      txt.innerHTML = ''; spans = [];
+      var re = /\S+/g, m, last = 0, t = wd.data.text;
+      while ((m = re.exec(t))) {
+        if (m.index > last) txt.appendChild(document.createTextNode(t.slice(last, m.index)));
+        var s = el('span'); s.textContent = m[0]; s.dataset.at = m.index; txt.appendChild(s); spans.push(s);
+        last = m.index + m[0].length;
+      }
+    }
+    function hl(ci) { spans.forEach(function (s) { var a = +s.dataset.at; s.classList.toggle('hl', ci >= a && ci < a + s.textContent.length); }); }
+    mini.onclick = function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.r) { wd.data.rate = +b.dataset.r; save(); show(); }
+      if (b.dataset.a === 'edit') { if (editing) { wd.data.text = ta.value.trim(); save(); } else ta.value = wd.data.text; editing = !editing; show(); }
+      if (b.dataset.a === 'say') {
+        if (editing) { wd.data.text = ta.value.trim(); editing = false; save(); show(); }
+        if (!wd.data.text) return;
+        if (!speak(wd.data.text, wd.data.rate, wd.data.voice, hl, function () { hl(-1); })) txt.textContent = 'This browser can\'t read aloud.';
+      }
+    };
+    vs.onchange = function () { wd.data.voice = vs.value; save(); };
+    txt.onclick = function (e) { var s = e.target.closest('span'); if (s) speak(s.textContent.replace(/[^\w'’-]/g, ''), wd.data.rate, wd.data.voice); };
+    if (synth) { fillVoices(); synth.addEventListener && synth.addEventListener('voiceschanged', fillVoices); }
+    ta.value = wd.data.text; show();
+    return function () { if (synth) { synth.cancel(); synth.removeEventListener && synth.removeEventListener('voiceschanged', fillVoices); } };
+  }
+
+  // ---------- Question of the day ----------
+  var QUESTIONS = {
+    easy: ['What is your favourite food?', 'What is your favourite colour?', 'What is your favourite animal?', 'Do you have a pet?', 'What did you eat for breakfast?', 'What is your favourite season?', 'What do you like to do after school?', 'What is your favourite toy or game?', 'What is the weather like today?', 'What time do you go to bed?', 'Who is in your family?', 'What is your favourite fruit?'],
+    medium: ['What did you do at the weekend?', 'If you could have any pet, what would it be? Why?', 'What is the best place you have ever visited?', 'What do you want to be when you grow up? Why?', 'Would you rather live in a city or the countryside? Why?', 'What makes a good friend?', 'What is something you are good at?', 'What is your favourite book? Why?', 'What would you do on a free day?', 'What is the best present you have ever got?', 'What is your favourite holiday? Why?', 'Which is better, summer or winter? Why?'],
+    hard: ['If you could change one rule at school, what would it be? Why?', 'Is it better to be a leader or a team player? Why?', 'Would you rather be able to fly or be invisible? Explain.', 'Which invention has changed the world the most?', 'What would you do if you found a lost wallet?', 'Should children have homework? Why or why not?', 'What is the most important thing to learn at school?', 'If you were the teacher for a day, what would you do?', 'What does it mean to be brave?', 'Describe a time you solved a problem.', 'How can we make our school a better place?', 'What would the world be like without cars?']
+  };
+  var Q_COL = { easy: '#30a46c', medium: '#e07a1f', hard: '#c0392b' };
+  var Q_HELP = { easy: 'Answer in a full sentence.', medium: 'Answer and give a reason: "… because …"', hard: 'Give your opinion, a reason and an example.' };
+  function mountQuestion(body, wd, save) {
+    var fill = el('div', 'fill', '<div class="q-lvl"></div><div class="q-text"></div><div class="q-help"></div>');
+    var mini = el('div', 'mini', '<button data-l="easy">Easy</button><button data-l="medium">Medium</button><button data-l="hard">Hard</button><button class="go" data-a="new">New question</button><button data-a="say" title="Read aloud">🔊</button>');
+    body.appendChild(fill); body.appendChild(mini);
+    function show() {
+      var q = QUESTIONS[wd.data.lvl];
+      var lv = fill.querySelector('.q-lvl'); lv.textContent = wd.data.lvl; lv.style.background = Q_COL[wd.data.lvl];
+      fill.querySelector('.q-text').textContent = q[wd.data.i % q.length];
+      fill.querySelector('.q-help').textContent = Q_HELP[wd.data.lvl];
+      mini.querySelectorAll('[data-l]').forEach(function (b) { b.classList.toggle('on', b.dataset.l === wd.data.lvl); });
+    }
+    function rnd() { var n = QUESTIONS[wd.data.lvl].length, j; do { j = Math.floor(Math.random() * n); } while (j === wd.data.i % n); wd.data.i = j; }
+    mini.onclick = function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.l) { wd.data.lvl = b.dataset.l; rnd(); }
+      if (b.dataset.a === 'new') rnd();
+      if (b.dataset.a === 'say') { speak(fill.querySelector('.q-text').textContent, 0.85); return; }
+      save(); show();
+    };
+    show();
+  }
+
+  // ---------- Voice level ----------
+  var VOICES = [['🤐', 'Silent', 'No talking', '#2b5b84'], ['🤫', 'Whisper', 'Only your partner can hear you', '#30a46c'], ['🗣️', 'Partner voice', 'Talk softly with a partner', '#9bbb2f'], ['👥', 'Group voice', 'Only your group can hear you', '#e0a21f'], ['📢', 'Presenter voice', 'The whole class can hear you', '#e5484d']];
+  function mountVoice(body, wd, save) {
+    var fill = el('div', 'fill', '<div class="vl-num"></div><div class="vl-name"></div><div class="vl-desc"></div>');
+    var mini = el('div', 'mini');
+    VOICES.forEach(function (v, i) { var b = el('button', 'vl-b', String(i)); b.style.background = v[3]; b.dataset.v = i; b.title = v[1]; mini.appendChild(b); });
+    body.appendChild(fill); body.appendChild(mini);
+    function show() {
+      var v = VOICES[wd.data.v];
+      var n = fill.querySelector('.vl-num'); n.textContent = wd.data.v; n.style.background = v[3];
+      fill.querySelector('.vl-name').textContent = v[0] + ' ' + v[1]; fill.querySelector('.vl-name').style.color = v[3];
+      fill.querySelector('.vl-desc').textContent = v[2];
+      mini.querySelectorAll('[data-v]').forEach(function (b) { b.classList.toggle('on', +b.dataset.v === wd.data.v); });
+    }
+    mini.onclick = function (e) { var b = e.target.closest('[data-v]'); if (!b) return; wd.data.v = +b.dataset.v; save(); show(); };
+    show();
+  }
+
+  // ---------- Team points ----------
+  var TEAM_COLS = [['Blue Team', '#2b5b84'], ['Orange Team', '#e07a1f'], ['Green Team', '#2e8b57'], ['Purple Team', '#8e44ad'], ['Red Team', '#c0392b'], ['Teal Team', '#16879a']];
+  function mountPoints(body, wd, save) {
+    var grid = el('div', 'tp');
+    var mini = el('div', 'mini', '<button data-a="less">− Team</button><button data-a="more">+ Team</button><button data-a="reset">Reset scores</button>');
+    body.appendChild(grid); body.appendChild(mini);
+    function show(popI) {
+      grid.innerHTML = '';
+      var max = Math.max.apply(null, wd.data.teams.map(function (t) { return t.p; }));
+      wd.data.teams.forEach(function (t, i) {
+        var c = el('div', 'tp-team'); c.style.setProperty('--tc', t.c);
+        var lead = max > 0 && t.p === max;
+        c.innerHTML = (lead ? '<span class="tp-crown">👑</span>' : '') + '<div class="tp-name" contenteditable="true" spellcheck="false"></div><div class="tp-score' + (popI === i ? ' tp-pop' : '') + '">' + t.p + '</div><div class="tp-btns"><button data-d="-1" aria-label="Minus one">−1</button><button data-d="1" aria-label="Plus one">+1</button></div>';
+        var nm = c.querySelector('.tp-name'); nm.textContent = t.n;
+        nm.oninput = function () { t.n = nm.textContent.trim() || TEAM_COLS[i % 6][0]; save(); };
+        nm.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); nm.blur(); } };
+        c.querySelector('.tp-score').onclick = function () { t.p++; save(); beep(1); show(i); };
+        c.querySelectorAll('[data-d]').forEach(function (b) { b.onclick = function () { t.p = Math.max(0, t.p + +b.dataset.d); save(); if (+b.dataset.d > 0) beep(1); show(i); }; });
+        grid.appendChild(c);
+      });
+    }
+    mini.onclick = function (e) {
+      var b = e.target.closest('button'); if (!b) return; var n = wd.data.teams.length;
+      if (b.dataset.a === 'more' && n < 6) wd.data.teams.push({ n: TEAM_COLS[n][0], c: TEAM_COLS[n][1], p: 0 });
+      if (b.dataset.a === 'less' && n > 2) wd.data.teams.pop();
+      if (b.dataset.a === 'reset') wd.data.teams.forEach(function (t) { t.p = 0; });
+      save(); show();
+    };
+    show();
+  }
+
+  // ---------- Drawing board ----------
+  var PEN_COLS = ['#1b1b1b', '#1e5bd8', '#d62828', '#2e8b57', '#e07a1f'];
+  function mountDraw(body, wd, save) {
+    var box = el('div', 'db'), cv = el('canvas'); box.appendChild(cv);
+    var mini = el('div', 'mini');
+    PEN_COLS.forEach(function (c) { var b = el('button', 'pc'); b.style.background = c; b.dataset.c = c; b.setAttribute('aria-label', 'Pen colour'); mini.appendChild(b); });
+    mini.insertAdjacentHTML('beforeend', '<button data-s="3">Thin</button><button data-s="7">Thick</button><button data-a="erase">Eraser</button><button data-a="undo">Undo</button><button data-a="clear">Clear</button>');
+    body.appendChild(box); body.appendChild(mini);
+    var ctx = cv.getContext('2d'), cur = null, eras = false;
+    function size() {
+      var r = box.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+      cv.width = Math.max(1, Math.round(r.width * dpr)); cv.height = Math.max(1, Math.round(r.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); redraw();
+    }
+    function stroke(s) {
+      if (!s.p.length) return;
+      ctx.save(); ctx.lineCap = ctx.lineJoin = 'round'; ctx.lineWidth = s.w;
+      ctx.globalCompositeOperation = s.e ? 'destination-out' : 'source-over'; ctx.strokeStyle = s.c;
+      ctx.beginPath(); ctx.moveTo(s.p[0][0], s.p[0][1]);
+      for (var i = 1; i < s.p.length; i++) ctx.lineTo(s.p[i][0], s.p[i][1]);
+      if (s.p.length === 1) ctx.lineTo(s.p[0][0] + .1, s.p[0][1]);
+      ctx.stroke(); ctx.restore();
+    }
+    function redraw() { ctx.clearRect(0, 0, cv.width, cv.height); wd.data.strokes.forEach(stroke); }
+    function pos(e) { var r = cv.getBoundingClientRect(); return [Math.round(e.clientX - r.left), Math.round(e.clientY - r.top)]; }
+    cv.addEventListener('pointerdown', function (e) {
+      e.preventDefault(); cv.setPointerCapture(e.pointerId);
+      cur = { c: wd.data.c, w: eras ? 26 : wd.data.w, e: eras, p: [pos(e)] }; wd.data.strokes.push(cur); stroke(cur);
+    });
+    cv.addEventListener('pointermove', function (e) {
+      if (!cur) return; var p = pos(e), l = cur.p[cur.p.length - 1];
+      if (Math.abs(p[0] - l[0]) + Math.abs(p[1] - l[1]) < 2) return;
+      cur.p.push(p); redraw();
+    });
+    function end() { if (!cur) return; cur = null; if (wd.data.strokes.length > 400) wd.data.strokes.splice(0, wd.data.strokes.length - 400); save(); }
+    cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+    function tools() {
+      mini.querySelectorAll('[data-c]').forEach(function (b) { b.classList.toggle('on', !eras && b.dataset.c === wd.data.c); });
+      mini.querySelectorAll('[data-s]').forEach(function (b) { b.classList.toggle('on', !eras && +b.dataset.s === wd.data.w); });
+      mini.querySelector('[data-a=erase]').classList.toggle('on', eras);
+    }
+    mini.onclick = function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.c) { wd.data.c = b.dataset.c; eras = false; }
+      if (b.dataset.s) { wd.data.w = +b.dataset.s; eras = false; }
+      if (b.dataset.a === 'erase') eras = !eras;
+      if (b.dataset.a === 'undo') { wd.data.strokes.pop(); redraw(); save(); }
+      if (b.dataset.a === 'clear') { wd.data.strokes = []; redraw(); save(); }
+      tools();
+    };
+    var ro = window.ResizeObserver ? new ResizeObserver(size) : null;
+    if (ro) ro.observe(box); else setTimeout(size, 50);
+    tools();
+    return function () { if (ro) ro.disconnect(); };
+  }
+
+  // ---------- Spelling check ----------
+  function mountSpelling(body, wd, save) {
+    var fill = el('div', 'fill', '<div class="sp-count"></div><div class="sp-main"></div><div class="sp-hint"></div>');
+    var list = el('div', 'sp-list'), ta = el('textarea', 'n-edit');
+    ta.placeholder = 'Type your spelling words, one per line.\nYou can add a meaning after a colon, e.g.\nlight: not heavy';
+    var play = el('div', 'mini', '<button class="go" data-a="say">🔊 Say</button><button data-a="slow">🐢 Slow</button><button data-a="hint">Hint</button><button data-a="reveal">Reveal</button><button data-a="prev">◀</button><button class="go" data-a="next">Next ▶</button><button data-a="all">Answers</button>');
+    var pick = el('div', 'mini');
+    var src = el('select'); src.innerHTML = '<option value="1">Grade 1</option><option value="2">Grade 2</option><option value="3">Grade 3</option><option value="mine">My words</option>';
+    var mod = el('select'), set = el('select');
+    var opts = el('span', '', '<button data-a="mix">Shuffle</button><button data-a="lines">Letter lines</button><button data-a="edit">Edit words</button>');
+    pick.appendChild(src); pick.appendChild(mod); pick.appendChild(set); pick.appendChild(opts);
+    body.appendChild(fill); body.appendChild(list); body.appendChild(ta); body.appendChild(play); body.appendChild(pick);
+    var main = fill.querySelector('.sp-main'), hint = fill.querySelector('.sp-hint');
+    var D = wd.data, showHint = false, revealed = false, editing = false, editOpen = false;
+
+    function allWords() {
+      if (D.src === 'mine') return (D.mine || '').split(/\r?\n/).map(function (l) { var m = l.split(':'); return [m[0].trim(), m.slice(1).join(':').trim()]; }).filter(function (w) { return w[0]; });
+      return INTO[D.src][D.m].w;
+    }
+    function words() {
+      var a = allWords(), w = D.src === 'mine' ? a : a.slice(D.set * 10, D.set * 10 + 10);
+      if (D.mix && D.order && D.order.length === w.length) return D.order.map(function (k) { return w[k]; });
+      return w;
+    }
+    function newOrder() {
+      var n = D.src === 'mine' ? allWords().length : Math.min(10, allWords().length - D.set * 10);
+      var o = []; for (var i = 0; i < n; i++) o.push(i);
+      for (var j = n - 1; j > 0; j--) { var k = Math.floor(Math.random() * (j + 1)); var t = o[j]; o[j] = o[k]; o[k] = t; }
+      D.order = o;
+    }
+    function fillSelects() {
+      src.value = D.src;
+      mod.style.display = set.style.display = D.src === 'mine' ? 'none' : '';
+      opts.querySelector('[data-a=edit]').style.display = D.src === 'mine' ? '' : 'none';
+      if (D.src !== 'mine') {
+        mod.innerHTML = '';
+        Object.keys(INTO[D.src]).sort(function (a, b) { return a - b; }).forEach(function (m) { var o = el('option', '', 'Module ' + m + ': ' + esc(INTO[D.src][m].n)); o.value = m; mod.appendChild(o); });
+        mod.value = D.m;
+        set.innerHTML = ''; var n = INTO[D.src][D.m].w.length;
+        for (var s = 0; s * 10 < n; s++) { var o = el('option', '', 'Words ' + (s * 10 + 1) + '–' + Math.min(n, s * 10 + 10)); o.value = s; set.appendChild(o); }
+        set.value = D.set;
+      }
+    }
+    function show() {
+      var w = words(), n = w.length;
+      var edit = D.src === 'mine' && (editing || !n); editOpen = edit;
+      ta.style.display = edit ? '' : 'none';
+      list.style.display = !edit && D.all ? '' : 'none';
+      fill.style.display = !edit && !D.all ? '' : 'none';
+      play.style.display = edit ? 'none' : '';
+      opts.querySelector('[data-a=edit]').textContent = edit ? 'Done' : 'Edit words';
+      opts.querySelector('[data-a=mix]').classList.toggle('on', !!D.mix);
+      opts.querySelector('[data-a=lines]').classList.toggle('on', !!D.lines);
+      play.querySelector('[data-a=all]').classList.toggle('on', !!D.all);
+      play.querySelector('[data-a=hint]').classList.toggle('on', showHint);
+      play.querySelector('[data-a=reveal]').classList.toggle('on', revealed);
+      if (edit) { ta.value = D.mine || ''; return; }
+      if (!n) { fill.querySelector('.sp-count').textContent = ''; main.innerHTML = '<div class="sp-hidden">No words</div>'; hint.textContent = ''; return; }
+      D.i = Math.min(D.i, n - 1);
+      var cur = w[D.i];
+      fill.querySelector('.sp-count').textContent = 'Word ' + (D.i + 1) + ' of ' + n;
+      if (revealed) main.innerHTML = '<div class="sp-word">' + esc(cur[0]) + '</div>';
+      else if (D.lines) main.innerHTML = '<div class="sp-lines">' + cur[0].split('').map(function (c) { return c === ' ' ? '<span style="width:1em"></span>' : '<i></i>'; }).join('') + '</div>';
+      else main.innerHTML = '<div class="sp-hidden">? ? ?</div>';
+      hint.textContent = showHint ? (cur[1] || 'No hint for this word.') : '';
+      list.innerHTML = w.map(function (x, k) { return '<div><span>' + (k + 1) + '.</span>' + esc(x[0]) + '</div>'; }).join('');
+    }
+    function cur() { return words()[D.i]; }
+    function say(rate) { var c = cur(); if (c) speak(c[0], rate); }
+    function go(k) { var n = words().length; if (!n) return; D.i = (D.i + k + n) % n; showHint = revealed = false; save(); show(); setTimeout(function () { say(0.8); }, 150); }
+    function reset() { D.i = 0; showHint = revealed = false; D.all = false; if (D.mix) newOrder(); save(); fillSelects(); show(); }
+
+    play.onclick = function (e) {
+      var b = e.target.closest('button'); if (!b) return; var a = b.dataset.a;
+      if (a === 'say') { say(0.8); return; }
+      if (a === 'slow') { say(0.5); return; }
+      if (a === 'hint') showHint = !showHint;
+      if (a === 'reveal') revealed = !revealed;
+      if (a === 'next') { D.all = false; go(1); return; }
+      if (a === 'prev') { D.all = false; go(-1); return; }
+      if (a === 'all') D.all = !D.all;
+      save(); show();
+    };
+    opts.onclick = function (e) {
+      var b = e.target.closest('button'); if (!b) return; var a = b.dataset.a;
+      if (a === 'mix') { D.mix = !D.mix; if (D.mix) newOrder(); D.i = 0; revealed = showHint = false; }
+      if (a === 'lines') D.lines = !D.lines;
+      if (a === 'edit') { if (editOpen) { D.mine = ta.value; editing = false; reset(); return; } editing = true; }
+      save(); show();
+    };
+    src.onchange = function () { D.src = src.value; if (D.src !== 'mine') { D.m = '1'; D.set = 0; } reset(); };
+    mod.onchange = function () { D.m = mod.value; D.set = 0; reset(); };
+    set.onchange = function () { D.set = +set.value; reset(); };
+    ta.oninput = function () { D.mine = ta.value; save(); };
+    fillSelects(); show();
+    return function () { if (synth) synth.cancel(); };
+  }
+
+  // ---------- Story map ----------
+  var MAPS = {
+    map: ['Story map', 2, [['characters', '👧', 'Characters', 'The main character is …', '#2b5b84'], ['setting', '🏡', 'Setting', 'The story takes place …', '#2e8b57'], ['problem', '⚡', 'Problem', 'The problem is …', '#c0392b'], ['solution', '💡', 'Solution', 'The problem is solved when …', '#e07a1f']]],
+    bme: ['Beginning, middle, end', 3, [['beginning', '1️⃣', 'Beginning', 'At the beginning, …', '#2b5b84'], ['middle', '2️⃣', 'Middle', 'Then, …', '#8e44ad'], ['end', '3️⃣', 'End', 'In the end, …', '#2e8b57']]],
+    full: ['Story elements', 3, [['characters', '👧', 'Characters', 'The characters are …', '#2b5b84'], ['setting', '🏡', 'Setting', 'The story takes place …', '#2e8b57'], ['problem', '⚡', 'Problem', 'The problem is …', '#c0392b'], ['events', '➡️', 'Events', 'First, … Next, … Then, …', '#8e44ad'], ['solution', '💡', 'Solution', 'The problem is solved when …', '#e07a1f'], ['lesson', '⭐', 'Lesson / theme', 'The story teaches us …', '#b8860b']]],
+    five: ['5 Ws', 3, [['who', '🧑', 'Who?', 'The story is about …', '#2b5b84'], ['what', '❓', 'What?', 'What happens is …', '#c0392b'], ['where', '📍', 'Where?', 'It happens in/at …', '#2e8b57'], ['when', '🕒', 'When?', 'It happens …', '#8e44ad'], ['why', '🤔', 'Why?', 'It happens because …', '#e07a1f']]],
+    swbst: ['Somebody wanted but so then', 5, [['somebody', '🧑', 'Somebody', 'Who?', '#2b5b84'], ['wanted', '🎯', 'Wanted', 'What did they want?', '#8e44ad'], ['but', '⚡', 'But', 'What was the problem?', '#c0392b'], ['so', '🔧', 'So', 'What did they do?', '#e07a1f'], ['then', '🏁', 'Then', 'How did it end?', '#2e8b57']]]
+  };
+  function mountStory(body, wd, save) {
+    var title = el('div', 'sm-title'); title.contentEditable = 'true'; title.spellcheck = false;
+    var grid = el('div', 'sm-grid');
+    var mini = el('div', 'mini'), sel = el('select');
+    Object.keys(MAPS).forEach(function (k) { var o = el('option', '', MAPS[k][0]); o.value = k; sel.appendChild(o); });
+    mini.appendChild(sel);
+    mini.insertAdjacentHTML('beforeend', '<button data-a="hide">Hide hints</button><button data-a="say" title="Read the story map aloud">🔊 Read</button><button data-a="clear">Clear</button>');
+    body.appendChild(title); body.appendChild(grid); body.appendChild(mini);
+    var D = wd.data, clearT = null;
+    function texts() { if (!D.text || typeof D.text !== 'object' || Array.isArray(D.text)) D.text = {}; return D.text; }
+    function show() {
+      var m = MAPS[D.layout], t = texts();
+      sel.value = D.layout;
+      title.textContent = D.title || '';
+      mini.querySelector('[data-a=hide]').classList.toggle('on', !!D.nohints);
+      var w = wd.w || 500, cols = Math.min(m[1], w < 420 ? 2 : m[1]);
+      if (m[2].length === 5 && D.layout !== 'swbst') cols = 3;
+      grid.style.gridTemplateColumns = 'repeat(' + cols + ', 1fr)';
+      grid.innerHTML = '';
+      m[2].forEach(function (b) {
+        var box = el('div', 'sm-box', '<h4><span>' + b[1] + '</span>' + esc(b[2]) + '</h4>'); box.style.setProperty('--bc', b[4]);
+        var tx = el('div', 'sm-text'); tx.contentEditable = 'true'; tx.spellcheck = false; tx.dataset.ph = D.nohints ? '' : b[3];
+        tx.textContent = t[b[0]] || '';
+        tx.oninput = function () { t[b[0]] = tx.innerText.replace(/\n$/, ''); save(); };
+        box.appendChild(tx); grid.appendChild(box);
+      });
+    }
+    title.oninput = function () { D.title = title.innerText.trim(); save(); };
+    title.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); title.blur(); } };
+    sel.onchange = function () { D.layout = sel.value; save(); show(); };
+    mini.onclick = function (e) {
+      var b = e.target.closest('button'); if (!b) return; var a = b.dataset.a;
+      if (a === 'hide') { D.nohints = !D.nohints; save(); show(); }
+      if (a === 'say') {
+        var m = MAPS[D.layout], t = texts();
+        var parts = (D.title ? [D.title + '.'] : []).concat(m[2].filter(function (x) { return t[x[0]]; }).map(function (x) { return x[2].replace('?', '') + ': ' + t[x[0]]; }));
+        if (parts.length) speak(parts.join('. '), 0.85);
+      }
+      if (a === 'clear') {
+        if (b.dataset.sure) { var t = texts(); MAPS[D.layout][2].forEach(function (x) { delete t[x[0]]; }); D.title = ''; delete b.dataset.sure; b.textContent = 'Clear'; save(); show(); return; }
+        b.dataset.sure = '1'; b.textContent = 'Tap again'; clearTimeout(clearT);
+        clearT = setTimeout(function () { delete b.dataset.sure; b.textContent = 'Clear'; }, 2500);
+      }
+    };
+    var lastCols = 0;
+    var ro = window.ResizeObserver ? new ResizeObserver(function () { var c = (body.getBoundingClientRect().width < 420) ? 2 : 0; if (c !== lastCols) { lastCols = c; wd.w = body.getBoundingClientRect().width; show(); } }) : null;
+    if (ro) ro.observe(body);
+    show();
+    return function () { if (ro) ro.disconnect(); if (synth) synth.cancel(); };
+  }
+
+  // ---------- Breathing ----------
+  var BREATHS = {
+    calm: ['Calm breathing', [['in', 4], ['out', 4]]],
+    box: ['Box breathing', [['in', 4], ['hold', 4], ['out', 4], ['hold', 4]]],
+    slow: ['Slow breathing', [['in', 4], ['hold', 2], ['out', 6]]],
+    quick: ['Quick reset', [['in', 3], ['out', 3]]]
+  };
+  var BR_TEXT = { in: 'Breathe in…', hold: 'Hold…', out: 'Breathe out…' };
+  var BR_COLS = ['#4dabf7', '#63c174', '#b197fc', '#ff8fab'];
+  function mountBreathing(body, wd, save) {
+    body.style.setProperty('--bcol', wd.data.col || BR_COLS[0]);
+    var area = el('div', 'br-area', '<div class="br-ring"></div><div class="br-circle"></div><div class="br-label idle"><b>Ready?</b><span>🌬️</span></div>');
+    var round = el('div', 'br-round');
+    var mini = el('div', 'mini'), sel = el('select');
+    Object.keys(BREATHS).forEach(function (k) { var o = el('option', '', BREATHS[k][0]); o.value = k; sel.appendChild(o); });
+    mini.appendChild(sel);
+    mini.insertAdjacentHTML('beforeend', '<button class="go" data-a="go">Start</button><button data-r="3">3 breaths</button><button data-r="5">5 breaths</button><button data-r="0">Keep going</button>');
+    BR_COLS.forEach(function (c) { var b = el('button', 'pc'); b.style.background = c; b.dataset.c = c; b.setAttribute('aria-label', 'Colour'); mini.appendChild(b); });
+    body.appendChild(area); body.appendChild(round); body.appendChild(mini);
+    var circle = area.querySelector('.br-circle'), label = area.querySelector('.br-label'), go = mini.querySelector('[data-a=go]');
+    var running = false, timer = null, tick = null, step = 0, done = 0;
+    function setLabel(t, n, idle) { label.innerHTML = '<b>' + t + '</b><span>' + n + '</span>'; label.classList.toggle('idle', !!idle); }
+    function controls() {
+      sel.value = wd.data.pat;
+      mini.querySelectorAll('[data-r]').forEach(function (b) { b.classList.toggle('on', +b.dataset.r === wd.data.rounds); });
+      mini.querySelectorAll('[data-c]').forEach(function (b) { b.classList.toggle('on', b.dataset.c === wd.data.col); });
+      go.textContent = running ? 'Stop' : 'Start';
+      round.textContent = running && wd.data.rounds ? 'Breath ' + Math.min(done + 1, wd.data.rounds) + ' of ' + wd.data.rounds : '';
+    }
+    function phase() {
+      var pat = BREATHS[wd.data.pat][1], ph = pat[step % pat.length], kind = ph[0], secs = ph[1];
+      if (step > 0 && step % pat.length === 0) {
+        done++;
+        if (wd.data.rounds && done >= wd.data.rounds) { stop(true); return; }
+      }
+      controls();
+      circle.style.transitionDuration = (kind === 'hold' ? 0.2 : secs) + 's';
+      if (kind === 'in') circle.style.transform = 'scale(1)';
+      if (kind === 'out') circle.style.transform = 'scale(.42)';
+      var left = secs; setLabel(BR_TEXT[kind], left);
+      clearInterval(tick);
+      tick = setInterval(function () { left--; if (left > 0) setLabel(BR_TEXT[kind], left); }, 1000);
+      timer = setTimeout(function () { step++; phase(); }, secs * 1000);
+    }
+    function start() { running = true; step = 0; done = 0; phase(); }
+    function stop(finished) {
+      running = false; clearTimeout(timer); clearInterval(tick);
+      circle.style.transitionDuration = '1.2s'; circle.style.transform = 'scale(.42)';
+      if (finished) { setLabel('Well done!', '😊', true); beep(1); } else setLabel('Ready?', '🌬️', true);
+      controls();
+    }
+    go.onclick = function () { running ? stop(false) : start(); };
+    sel.onchange = function () { wd.data.pat = sel.value; save(); if (running) start(); else controls(); };
+    mini.onclick = function (e) {
+      var b = e.target.closest('button'); if (!b || b === go) return;
+      if (b.dataset.r != null) wd.data.rounds = +b.dataset.r;
+      if (b.dataset.c) { wd.data.col = b.dataset.c; body.style.setProperty('--bcol', b.dataset.c); }
+      save(); controls();
+    };
+    area.onclick = function () { running ? stop(false) : start(); };
+    controls();
+    return function () { clearTimeout(timer); clearInterval(tick); };
+  }
+
+  // ---------- Mystery picture ----------
+  var MYSTERY = {
+    animals: ['Animals', [['🦁', 'lion'], ['🐘', 'elephant'], ['🦒', 'giraffe'], ['🐧', 'penguin'], ['🐢', 'turtle'], ['🦓', 'zebra'], ['🐙', 'octopus'], ['🦋', 'butterfly'], ['🐬', 'dolphin'], ['🦉', 'owl'], ['🐊', 'crocodile'], ['🐼', 'panda'], ['🦘', 'kangaroo'], ['🐝', 'bee'], ['🦀', 'crab']]],
+    food: ['Food', [['🍕', 'pizza'], ['🍌', 'banana'], ['🍓', 'strawberry'], ['🍉', 'watermelon'], ['🥕', 'carrot'], ['🍔', 'hamburger'], ['🍦', 'ice cream'], ['🥚', 'egg'], ['🍞', 'bread'], ['🧀', 'cheese'], ['🍇', 'grapes'], ['🍩', 'doughnut'], ['🌽', 'corn'], ['🍎', 'apple'], ['🥦', 'broccoli']]],
+    transport: ['Transport', [['🚗', 'car'], ['🚌', 'bus'], ['🚲', 'bicycle'], ['✈️', 'airplane'], ['🚂', 'train'], ['🚁', 'helicopter'], ['🚀', 'rocket'], ['⛵', 'sailboat'], ['🚑', 'ambulance'], ['🚒', 'fire engine'], ['🛴', 'scooter'], ['🚜', 'tractor'], ['🚕', 'taxi']]],
+    nature: ['Weather and nature', [['☀️', 'sun'], ['🌧️', 'rain'], ['⛄', 'snowman'], ['🌈', 'rainbow'], ['⚡', 'lightning'], ['🌪️', 'tornado'], ['🌋', 'volcano'], ['🌙', 'moon'], ['⭐', 'star'], ['🌵', 'cactus'], ['🌻', 'sunflower'], ['🍄', 'mushroom'], ['🌊', 'wave']]],
+    things: ['School and home', [['📚', 'books'], ['✏️', 'pencil'], ['🎒', 'backpack'], ['⏰', 'alarm clock'], ['🔑', 'key'], ['☂️', 'umbrella'], ['🧸', 'teddy bear'], ['🛏️', 'bed'], ['🪑', 'chair'], ['💡', 'light bulb'], ['✂️', 'scissors'], ['🎁', 'present'], ['⚽', 'ball']]],
+    jobs: ['Jobs', [['👩‍🚒', 'firefighter'], ['👨‍⚕️', 'doctor'], ['👩‍🍳', 'chef'], ['👮', 'police officer'], ['👩‍🏫', 'teacher'], ['👨‍🌾', 'farmer'], ['👩‍🚀', 'astronaut'], ['🧑‍🎨', 'artist'], ['👷', 'builder'], ['🧑‍✈️', 'pilot']]],
+    mine: ['My picture', []]
+  };
+  var MP_COLS = ['#2b5b84', '#e07a1f', '#2e8b57', '#8e44ad', '#c0392b', '#16879a'];
+  var MP_PLURAL = { books: 1, scissors: 1, grapes: 1 }, MP_NOUN = { rain: 1, lightning: 1, bread: 1, cheese: 1, corn: 1, broccoli: 1, 'ice cream': 1 };
+  function mpPhrase(w) {
+    if (MP_PLURAL[w]) return 'They\'re ' + w + '!';
+    if (MP_NOUN[w]) return 'It\'s ' + w + '!';
+    return 'It\'s ' + (/^[aeiou]/i.test(w) ? 'an ' : 'a ') + w + '!';
+  }
+  function mountMystery(body, wd, save) {
+    var D = wd.data;
+    var up = el('div', 'mp-up', '<label>📷 Choose picture<input type="file" accept="image/*" hidden></label><input type="text" placeholder="Answer, e.g. volcano" maxlength="40">');
+    var area = el('div', 'mp-area', '<div class="mp-pic"></div><div class="mp-tiles"></div>');
+    var ans = el('div', 'mp-ans q');
+    var mini = el('div', 'mini'), topic = el('select'), size = el('select');
+    Object.keys(MYSTERY).forEach(function (k) { var o = el('option', '', MYSTERY[k][0]); o.value = k; topic.appendChild(o); });
+    [3, 4, 5, 6].forEach(function (n) { var o = el('option', '', n * n + ' tiles'); o.value = n; size.appendChild(o); });
+    mini.appendChild(topic); mini.appendChild(size);
+    mini.insertAdjacentHTML('beforeend', '<button class="go" data-a="rand">Open a tile</button><button data-a="ans">Show answer</button><button data-a="all">Reveal all</button><button data-a="new">New picture</button><button data-a="say" title="Say the answer">🔊</button>');
+    body.appendChild(up); body.appendChild(area); body.appendChild(ans); body.appendChild(mini);
+    var pic = area.querySelector('.mp-pic'), tiles = area.querySelector('.mp-tiles'), file = up.querySelector('input[type=file]'), ansIn = up.querySelector('input[type=text]');
+    function item() {
+      if (D.topic === 'mine') return D.img ? ['', D.answer || ''] : null;
+      var l = MYSTERY[D.topic][1]; return l[D.idx % l.length];
+    }
+    function drawTiles() {
+      tiles.innerHTML = ''; var n = D.n;
+      tiles.style.gridTemplate = 'repeat(' + n + ', 1fr) / repeat(' + n + ', 1fr)';
+      for (var i = 0; i < n * n; i++) {
+        var b = el('button', D.open.indexOf(i) > -1 ? 'open' : '', String(i + 1));
+        b.style.background = MP_COLS[(Math.floor(i / n) + i) % MP_COLS.length]; b.dataset.i = i;
+        tiles.appendChild(b);
+      }
+    }
+    function show() {
+      topic.value = D.topic; size.value = D.n;
+      up.style.display = D.topic === 'mine' ? '' : 'none';
+      ansIn.value = D.answer || '';
+      var it = item();
+      if (D.topic === 'mine') pic.innerHTML = D.img ? '<img alt="">' : '<div style="color:var(--muted);font-weight:700;padding:10px;text-align:center">Choose a picture from your computer</div>';
+      else pic.innerHTML = '<span class="em">' + it[0] + '</span>';
+      if (D.topic === 'mine' && D.img) pic.querySelector('img').src = D.img;
+      var allOpen = D.open.length >= D.n * D.n, showIt = (D.showAns || allOpen) && it && it[1];
+      ans.classList.toggle('q', !showIt);
+      ans.textContent = showIt ? (D.topic === 'mine' ? 'Answer: ' + it[1] : mpPhrase(it[1])) : 'What is it?';
+      mini.querySelector('[data-a=ans]').classList.toggle('on', !!D.showAns);
+      drawTiles();
+    }
+    function fresh() { D.open = []; D.showAns = false; }
+    tiles.onclick = function (e) { var b = e.target.closest('button'); if (!b) return; D.open.push(+b.dataset.i); b.classList.add('open'); save(); if (D.open.length >= D.n * D.n) show(); };
+    mini.onclick = function (e) {
+      var b = e.target.closest('button'); if (!b) return; var a = b.dataset.a;
+      if (a === 'rand') {
+        var closed = []; for (var i = 0; i < D.n * D.n; i++) if (D.open.indexOf(i) < 0) closed.push(i);
+        if (!closed.length) return;
+        var k = closed[Math.floor(Math.random() * closed.length)]; D.open.push(k);
+        var t = tiles.querySelector('[data-i="' + k + '"]'); if (t) t.classList.add('open'); save();
+        if (closed.length === 1) show(); return;
+      }
+      if (a === 'ans') D.showAns = !D.showAns;
+      if (a === 'all') { D.open = []; for (var j = 0; j < D.n * D.n; j++) D.open.push(j); D.showAns = true; }
+      if (a === 'new') {
+        if (D.topic !== 'mine') { var n = MYSTERY[D.topic][1].length, x; do { x = Math.floor(Math.random() * n); } while (n > 1 && x === D.idx); D.idx = x; }
+        fresh();
+      }
+      if (a === 'say') { var it = item(); if (it && it[1]) speak(it[1], 0.8); return; }
+      save(); show();
+    };
+    topic.onchange = function () { D.topic = topic.value; D.idx = Math.floor(Math.random() * Math.max(1, MYSTERY[D.topic][1].length)); fresh(); save(); show(); };
+    size.onchange = function () { D.n = +size.value; fresh(); save(); show(); };
+    ansIn.oninput = function () { D.answer = ansIn.value.trim(); save(); };
+    file.onchange = function () {
+      var f = file.files && file.files[0]; if (!f) return;
+      var img = new Image(), url = URL.createObjectURL(f);
+      img.onload = function () {
+        var max = 900, sc = Math.min(1, max / Math.max(img.width, img.height));
+        var c = document.createElement('canvas'); c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        D.img = c.toDataURL('image/jpeg', 0.82); URL.revokeObjectURL(url); fresh(); save(); show();
+      };
+      img.src = url;
+    };
+    show();
+  }
+
+  // ---------- Picture prompt ----------
+  var PP_QS = [
+    ['What do you see?', 'I can see a … / There is a …'],
+    ['What is happening?', 'The … is …ing.'],
+    ['How do they feel?', 'I think they feel … because …'],
+    ['What happened before?', 'Before this, …'],
+    ['What will happen next?', 'I think … will …']
+  ];
+  function mountPicture(body, wd, save) {
+    var D = wd.data;
+    var wrap = el('div', 'pp-wrap', '<div class="pp-scene"></div><div class="pp-qs"></div>');
+    var mini = el('div', 'mini');
+    mini.innerHTML = '<label class="pp-pick">📷 Choose picture<input type="file" accept="image/*" hidden></label><button data-a="prev">◀</button><button class="go" data-a="next">Next question ▶</button><button data-a="all">All questions</button><button data-a="say" title="Read the question">🔊</button>';
+    body.appendChild(wrap); body.appendChild(mini);
+    var scene = wrap.querySelector('.pp-scene'), qs = wrap.querySelector('.pp-qs'), file = mini.querySelector('input');
+    function show() {
+      scene.innerHTML = D.img ? '<img alt="">' : '<label class="pp-empty">📷<span>Tap to choose a picture</span><input type="file" accept="image/*" hidden></label>';
+      if (D.img) scene.querySelector('img').src = D.img;
+      else scene.querySelector('input').onchange = onFile;
+      qs.innerHTML = '';
+      PP_QS.forEach(function (q, i) {
+        if (!D.all && i !== D.q) return;
+        qs.appendChild(el('div', 'pp-q' + (D.all && i === D.q ? ' on' : ''), '<b>' + q[0] + '</b><small>' + esc(q[1]) + '</small>'));
+      });
+      if (!D.all) { var only = qs.querySelector('.pp-q'); only.style.padding = '10px'; only.querySelector('b').style.fontSize = 'min(5.4cqw, 9cqh, 30px)'; only.querySelector('small').style.fontSize = 'min(3.6cqw, 6cqh, 19px)'; }
+      mini.querySelector('[data-a=all]').classList.toggle('on', !!D.all);
+    }
+    function onFile(e) {
+      var f = e.target.files && e.target.files[0]; if (!f) return;
+      var img = new Image(), url = URL.createObjectURL(f);
+      img.onload = function () { var sc = Math.min(1, 900 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); D.img = c.toDataURL('image/jpeg', 0.82); URL.revokeObjectURL(url); D.q = 0; save(); show(); };
+      img.src = url; e.target.value = '';
+    }
+    file.onchange = onFile;
+    mini.onclick = function (e) {
+      var b = e.target.closest('button'); if (!b) return; var a = b.dataset.a;
+      if (a === 'next') D.q = (D.q + 1) % PP_QS.length;
+      if (a === 'prev') D.q = (D.q - 1 + PP_QS.length) % PP_QS.length;
+      if (a === 'all') D.all = !D.all;
+      if (a === 'say') { speak(PP_QS[D.q][0], 0.85); return; }
+      save(); show();
+    };
+    var ro = window.ResizeObserver ? new ResizeObserver(function () { var r = body.getBoundingClientRect(); wrap.classList.toggle('tall', r.height > r.width * 0.95); }) : null;
+    if (ro) ro.observe(body);
+    show();
+    return function () { if (ro) ro.disconnect(); };
+  }
+
+  // ---------- Phonics sound of the day ----------
+  // Brackets mark the letters that make the sound, e.g. c[a]k[e]
+  var PHONICS = [
+    ['Short vowels', [
+      ['a', 'short a as in cat', '🐱', 'c[a]t m[a]p b[a]g h[a]t j[a]m v[a]n'],
+      ['e', 'short e as in bed', '🛏️', 'b[e]d h[e]n r[e]d p[e]t w[e]b l[e]g'],
+      ['i', 'short i as in pig', '🐷', 'p[i]g s[i]t f[i]sh l[i]d w[i]n z[i]p'],
+      ['o', 'short o as in dog', '🐶', 'd[o]g h[o]t m[o]p b[o]x p[o]t l[o]g'],
+      ['u', 'short u as in sun', '☀️', 's[u]n b[u]g c[u]p r[u]n d[u]ck m[u]d']]],
+    ['Digraphs', [
+      ['sh', 'sh as in ship', '🚢', '[sh]ip fi[sh] [sh]op [sh]ell di[sh] wi[sh]'],
+      ['ch', 'ch as in chick', '🐥', '[ch]ip [ch]in lun[ch] [ch]air [ch]eese ben[ch]'],
+      ['th', 'th as in three', '3️⃣', '[th]in ba[th] [th]ree mo[th] [th]ink tee[th]'],
+      ['wh', 'wh as in whale', '🐳', '[wh]ale [wh]eel [wh]en [wh]ite [wh]isk [wh]y'],
+      ['ck', 'ck as in duck', '🦆', 'du[ck] so[ck] ba[ck] ki[ck] ro[ck] tru[ck]'],
+      ['ng', 'ng as in ring', '💍', 'si[ng] ri[ng] ki[ng] lo[ng] swi[ng] so[ng]']]],
+    ['Blends', [
+      ['bl', 'bl as in blue', '🔵', '[bl]ue [bl]ack [bl]ock [bl]ow [bl]anket [bl]end'],
+      ['st', 'st as in star', '⭐', '[st]ar [st]op ne[st] [st]ep fa[st] [st]amp'],
+      ['tr', 'tr as in tree', '🌳', '[tr]ee [tr]ain [tr]uck [tr]ip [tr]ap [tr]ick'],
+      ['fr', 'fr as in frog', '🐸', '[fr]og [fr]uit [fr]iend [fr]om [fr]esh [fr]ee']]],
+    ['Long vowels', [
+      ['a_e  ai  ay', 'long a as in cake', '🎂', 'c[a]k[e] g[a]m[e] r[ai]n t[ai]l pl[ay] d[ay]'],
+      ['ee  ea', 'long e as in tree', '🌳', 'tr[ee] s[ee] b[ee] s[ea] l[ea]f r[ea]d'],
+      ['i_e  igh  y', 'long i as in kite', '🪁', 'b[i]k[e] k[i]t[e] l[igh]t n[igh]t fl[y] sk[y]'],
+      ['o_e  oa  ow', 'long o as in boat', '⛵', 'h[o]m[e] r[o]p[e] b[oa]t c[oa]t sn[ow] gr[ow]'],
+      ['u_e  ue  ew', 'long u as in cube', '🧊', 'c[u]b[e] t[u]b[e] bl[ue] gl[ue] n[ew] f[ew]']]],
+    ['R-controlled vowels', [
+      ['ar', 'ar as in car', '🚗', 'c[ar] st[ar] f[ar]m p[ar]k sh[ar]k j[ar]'],
+      ['or', 'or as in fork', '🍴', 'f[or]k c[or]n h[or]n st[or]m sh[or]t sp[or]t'],
+      ['er  ir  ur', 'er as in bird', '🐦', 'h[er] b[ir]d g[ir]l t[ur]n n[ur]se sh[ir]t']]],
+    ['Vowel teams', [
+      ['oo', 'oo as in moon', '🌙', 'm[oo]n sp[oo]n f[oo]d z[oo] b[oo]t p[oo]l'],
+      ['ou  ow', 'ou as in house', '🏠', 'h[ou]se m[ou]se cl[ou]d c[ow] [ow]l t[ow]n'],
+      ['oi  oy', 'oi as in coin', '🪙', 'c[oi]n [oi]l p[oi]nt b[oy] t[oy] enj[oy]'],
+      ['aw  au', 'aw as in saw', '🪚', 's[aw] dr[aw] p[aw] str[aw] [au]thor l[au]nch']]]
+  ];
+  var PH_ALL = []; PHONICS.forEach(function (g) { g[1].forEach(function (s) { PH_ALL.push(s); }); });
+  function mountPhonics(body, wd, save) {
+    var D = wd.data;
+    var top = el('div', 'ph-top', '<div class="ph-card"><div class="ph-g"></div></div><div><div class="ph-key" title="Say the key word"></div><div class="ph-lab"></div></div>');
+    var words = el('div', 'ph-words');
+    var mini = el('div', 'mini'), sel = el('select');
+    var k = 0;
+    PHONICS.forEach(function (g) { var og = el('optgroup'); og.label = g[0]; g[1].forEach(function (s) { var o = el('option', '', esc(s[0].replace(/\s+/g, ', '))); o.value = k++; og.appendChild(o); }); sel.appendChild(og); });
+    mini.appendChild(sel);
+    mini.insertAdjacentHTML('beforeend', '<button data-a="prev">◀</button><button data-a="next">▶</button><button data-a="rand">Random sound</button><button class="go" data-a="all">🔊 Say all</button>');
+    body.appendChild(top); body.appendChild(words); body.appendChild(mini);
+    var queue = null;
+    function plain(w) { return w.replace(/[\[\]]/g, ''); }
+    function show() {
+      var s = PH_ALL[D.s % PH_ALL.length];
+      sel.value = D.s;
+      var g = top.querySelector('.ph-g'); g.textContent = s[0].replace(/\s+/g, ' ');
+      g.style.fontSize = s[0].length > 4 ? 'min(7.5cqw, 11cqh)' : s[0].length > 2 ? 'min(11cqw, 16cqh)' : '';
+      g.style.whiteSpace = 'nowrap';
+      top.querySelector('.ph-key').textContent = s[2];
+      top.querySelector('.ph-lab').textContent = s[1];
+      words.innerHTML = '';
+      s[3].split(' ').forEach(function (w) {
+        var b = el('button', '', esc(w).replace(/\[([^\]]+)\]/g, '<em>$1</em>'));
+        b.onclick = function () { words.querySelectorAll('.say').forEach(function (x) { x.classList.remove('say'); }); b.classList.add('say'); speak(plain(w), 0.75, null, null, function () { b.classList.remove('say'); }); };
+        words.appendChild(b);
+      });
+    }
+    function sayAll() {
+      var btns = words.querySelectorAll('button'), list = PH_ALL[D.s][3].split(' '), i = 0;
+      clearTimeout(queue);
+      (function next() {
+        btns.forEach(function (x) { x.classList.remove('say'); });
+        if (i >= list.length) return;
+        var b = btns[i]; b.classList.add('say');
+        speak(plain(list[i]), 0.75, null, null, function () { i++; queue = setTimeout(next, 350); });
+      })();
+    }
+    mini.onclick = function (e) {
+      var b = e.target.closest('button'); if (!b) return; var a = b.dataset.a, n = PH_ALL.length;
+      if (a === 'next') D.s = (D.s + 1) % n;
+      if (a === 'prev') D.s = (D.s - 1 + n) % n;
+      if (a === 'rand') { var x; do { x = Math.floor(Math.random() * n); } while (x === D.s); D.s = x; }
+      if (a === 'all') { sayAll(); return; }
+      save(); show();
+    };
+    sel.onchange = function () { D.s = +sel.value; save(); show(); };
+    top.querySelector('.ph-key').onclick = function () { var s = PH_ALL[D.s]; speak(plain(s[3].split(' ')[0]), 0.75); };
+    show();
+    return function () { clearTimeout(queue); if (synth) synth.cancel(); };
+  }
+
+  // ---------- Word builder ----------
+  var WB_CHAINS = [
+    ['Short a, o, i', ['cat', 'hat', 'hot', 'hop', 'top', 'tip', 'sip', 'sit', 'sat', 'mat']],
+    ['Short i, a, u', ['pig', 'big', 'bag', 'bug', 'rug', 'run', 'sun', 'bun', 'ban', 'can']],
+    ['Short e, o, u', ['bed', 'red', 'rod', 'rot', 'pot', 'pet', 'net', 'nut', 'cut', 'cup']],
+    ['Digraphs', ['ship', 'shop', 'chop', 'chip', 'chin', 'thin', 'then', 'when', 'wet', 'web']],
+    ['Long vowels (magic e)', ['cake', 'bake', 'bike', 'like', 'line', 'lane', 'cane', 'cone', 'bone', 'home']]
+  ];
+  var WB_DIG = ['sh', 'ch', 'th', 'wh', 'ck', 'ng', 'ee', 'oa', 'ai', 'oo'];
+  function mountBuilder(body, wd, save) {
+    var D = wd.data;
+    var task = el('div', 'wb-task'), build = el('div', 'wb-build'), bank = el('div', 'wb-bank');
+    var mini = el('div', 'mini'), sel = el('select');
+    var o0 = el('option', '', 'Free building'); o0.value = '-1'; sel.appendChild(o0);
+    WB_CHAINS.forEach(function (c, i) { var o = el('option', '', 'Word chain: ' + c[0]); o.value = i; sel.appendChild(o); });
+    mini.appendChild(sel);
+    mini.insertAdjacentHTML('beforeend', '<button class="go" data-a="say">🔊 Say it</button><button data-a="check">Check</button><button data-a="skip">Skip ▶</button><button data-a="dig">sh ch th tiles</button><button data-a="clear">Clear</button>');
+    body.appendChild(task); body.appendChild(build); body.appendChild(bank); body.appendChild(mini);
+    function isV(t) { return /^[aeiou]+$/.test(t); }
+    function tile(t, from, idx) {
+      var b = el('div', 'wb-t' + (t.length > 1 ? ' d' : isV(t) ? ' v' : ''), esc(t));
+      b.dataset.t = t; b.dataset.from = from; if (idx != null) b.dataset.i = idx;
+      b.addEventListener('pointerdown', startDrag);
+      return b;
+    }
+    function word() { return D.built.join(''); }
+    function target() { return D.chain >= 0 ? WB_CHAINS[D.chain][1][D.step % WB_CHAINS[D.chain][1].length] : null; }
+    function show(msg, ok) {
+      sel.value = D.chain;
+      build.innerHTML = ''; D.built.forEach(function (t, i) { build.appendChild(tile(t, 'build', i)); });
+      bank.innerHTML = '';
+      'abcdefghijklmnopqrstuvwxyz'.split('').concat(D.dig ? WB_DIG : []).forEach(function (t) { bank.appendChild(tile(t, 'bank')); });
+      mini.querySelector('[data-a=dig]').classList.toggle('on', !!D.dig);
+      mini.querySelector('[data-a=check]').style.display = mini.querySelector('[data-a=skip]').style.display = D.chain >= 0 ? '' : 'none';
+      var tg = target();
+      task.classList.toggle('ok', !!ok);
+      task.textContent = msg || (tg ? (D.step === 0 ? 'Make the word: ' : 'Change one letter to make: ') + tg : (D.built.length ? word() : 'Drag letters to build a word'));
+    }
+    // drag and drop (tap = add / remove)
+    var drag = null;
+    function startDrag(e) {
+      e.preventDefault();
+      var src = e.currentTarget;
+      drag = { t: src.dataset.t, from: src.dataset.from, i: src.dataset.i != null ? +src.dataset.i : null, x: e.clientX, y: e.clientY, moved: false, ghost: null, ph: null };
+      document.addEventListener('pointermove', moveDrag); document.addEventListener('pointerup', endDrag); document.addEventListener('pointercancel', endDrag);
+    }
+    function insertAt(x) {
+      var kids = Array.prototype.filter.call(build.children, function (c) { return c.classList.contains('wb-t') && c.style.display !== 'none'; });
+      for (var i = 0; i < kids.length; i++) { var r = kids[i].getBoundingClientRect(); if (x < r.left + r.width / 2) return kids[i]; }
+      return null;
+    }
+    function overBuild(x, y) { var r = build.getBoundingClientRect(); return x > r.left - 10 && x < r.right + 10 && y > r.top - 20 && y < r.bottom + 20; }
+    function moveDrag(e) {
+      if (!drag) return;
+      if (!drag.moved && Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) < 6) return;
+      if (!drag.moved) {
+        drag.moved = true;
+        drag.ghost = tile(drag.t, 'ghost'); drag.ghost.classList.add('wb-ghost'); document.body.appendChild(drag.ghost);
+        drag.ph = el('div', 'wb-ph');
+        if (drag.from === 'build') { var me = build.querySelector('[data-i="' + drag.i + '"]'); if (me) me.style.display = 'none'; }
+      }
+      drag.ghost.style.left = e.clientX + 'px'; drag.ghost.style.top = e.clientY + 'px';
+      var over = overBuild(e.clientX, e.clientY);
+      build.classList.toggle('hot', over);
+      if (over) { var before = insertAt(e.clientX); if (before) build.insertBefore(drag.ph, before); else build.appendChild(drag.ph); }
+      else if (drag.ph.parentNode) drag.ph.remove();
+    }
+    function endDrag(e) {
+      document.removeEventListener('pointermove', moveDrag); document.removeEventListener('pointerup', endDrag); document.removeEventListener('pointercancel', endDrag);
+      if (!drag) return;
+      var d = drag; drag = null; build.classList.remove('hot');
+      if (!d.moved) {
+        if (d.from === 'bank') D.built.push(d.t); else if (d.from === 'build') D.built.splice(d.i, 1);
+      } else {
+        var pos = -1;
+        if (d.ph.parentNode === build) { pos = 0; Array.prototype.some.call(build.children, function (c) { if (c === d.ph) return true; if (c.classList.contains('wb-t') && c.style.display !== 'none') pos++; return false; }); }
+        if (d.ghost) d.ghost.remove();
+        if (d.from === 'build') D.built.splice(d.i, 1);
+        if (pos >= 0) D.built.splice(pos, 0, d.t);
+      }
+      if (D.built.length > 12) D.built.length = 12;
+      save(); show();
+    }
+    mini.onclick = function (e) {
+      var b = e.target.closest('button'); if (!b) return; var a = b.dataset.a;
+      if (a === 'say') { var w = word() || target(); if (w) speak(w, 0.75); return; }
+      if (a === 'clear') D.built = [];
+      if (a === 'dig') D.dig = !D.dig;
+      if (a === 'skip') { D.step = (D.step + 1) % WB_CHAINS[D.chain][1].length; }
+      if (a === 'check') {
+        var tg = target();
+        if (word() === tg) {
+          beep(1); var last = D.step === WB_CHAINS[D.chain][1].length - 1;
+          D.step = last ? 0 : D.step + 1; save(); show(last ? '🎉 Great job! You finished the chain.' : '✓ Yes! ' + tg + '. Now change one letter to make: ' + target(), true); if (last) D.built = []; return;
+        }
+        show('Not yet. Listen and try again: ' + tg); speak(tg, 0.75); return;
+      }
+      save(); show();
+    };
+    sel.onchange = function () { D.chain = +sel.value; D.step = 0; D.built = []; save(); show(); };
+    show();
+    return function () { if (drag && drag.ghost) drag.ghost.remove(); };
+  }
+
+  // ---------- Note ----------
+  var NOTE_COLORS = ['#fff6c7', '#ffe0e6', '#dff3e4', '#dceeff', '#ffffff'];
+  function mountNote(body, wd, save) {
+    var n = el('div', 'note'); n.contentEditable = 'true'; n.textContent = wd.data.text;
+    var mini = el('div', 'mini');
+    NOTE_COLORS.forEach(function (c) { var b = el('button'); b.style.cssText = 'width:24px;height:24px;padding:0;border-radius:50%;background:' + c; b.dataset.c = c; b.setAttribute('aria-label', 'Note colour'); mini.appendChild(b); });
+    body.appendChild(n); body.appendChild(mini);
+    function paint() { body.style.background = wd.data.c; }
+    n.addEventListener('input', function () { wd.data.text = n.innerText; save(); });
+    mini.onclick = function (e) { var b = e.target.closest('button'); if (!b) return; wd.data.c = b.dataset.c; save(); paint(); };
+    paint();
+  }
+
+  // ---------- dock ----------
+  document.querySelectorAll('[data-add]').forEach(function (b) { b.onclick = function () { addWidget(b.dataset.add); }; });
+  var toolsBar = document.getElementById('tools');
+  toolsBar.addEventListener('wheel', function (e) { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { toolsBar.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+  var pop = document.getElementById('bgpop');
+  Object.keys(BGS).forEach(function (k) {
+    var b = el('button'); b.className = 'bg-' + k; b.title = k; b.setAttribute('aria-label', k + ' background');
+    b.onclick = function () { setBg(k); pop.hidden = true; }; pop.appendChild(b);
+  });
+  document.getElementById('bgBtn').onclick = function (e) { e.stopPropagation(); pop.hidden = !pop.hidden; };
+  document.addEventListener('click', function (e) { if (!pop.hidden && !pop.contains(e.target)) pop.hidden = true; });
+  function setBg(k) { stage.className = 'bg-' + k; state.bg = k; save(); }
+
+  var clearBtn = document.getElementById('clearBtn'), clearT = null;
+  clearBtn.onclick = function () {
+    if (clearBtn.dataset.sure) {
+      Object.keys(live).forEach(removeWidget); clearBtn.textContent = 'Clear'; delete clearBtn.dataset.sure; return;
+    }
+    clearBtn.dataset.sure = '1'; clearBtn.textContent = 'Tap again to clear';
+    clearTimeout(clearT); clearT = setTimeout(function () { clearBtn.textContent = 'Clear'; delete clearBtn.dataset.sure; }, 2500);
+  };
+
+  var app = document.getElementById('app'), fullBtn = document.getElementById('fullBtn');
+  if (!(app.requestFullscreen || app.webkitRequestFullscreen)) fullBtn.hidden = true;
+  fullBtn.onclick = function () {
+    if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    else (app.requestFullscreen || app.webkitRequestFullscreen).call(app);
+  };
+  ['fullscreenchange', 'webkitfullscreenchange'].forEach(function (ev) {
+    document.addEventListener(ev, function () { fullBtn.textContent = (document.fullscreenElement || document.webkitFullscreenElement) ? 'Exit full screen' : 'Full screen'; setTimeout(refit, 100); });
+  });
+
+  function refit() { state.widgets.forEach(function (wd) { if (live[wd.id]) place(live[wd.id].el, wd); }); save(); }
+  window.addEventListener('resize', refit);
+  function updateHint() { document.getElementById('hint').hidden = state.widgets.length > 0; }
+
+  // ---------- start ----------
+  if (!state || !Array.isArray(state.widgets)) {
+    state = { bg: 'sky', widgets: [] };
+    var r = stage.getBoundingClientRect();
+    addWidget('clock', { x: 20, y: 60 });
+    addWidget('timer', { x: Math.max(20, r.width - 320), y: 60 });
+    addWidget('symbol', { x: 20, y: Math.max(60, r.height - 340) });
+    addWidget('word', { x: Math.max(20, r.width / 2 - 190), y: Math.max(60, r.height / 2 - 120) });
+  } else {
+    state.widgets = state.widgets.filter(function (w) { return DEFS[w.type]; });
+    state.widgets.forEach(render);
+  }
+  setBg(state.bg && BGS[state.bg] ? state.bg : 'sky');
+  updateHint();
+  quiet = false;
+  // ---------- Accounts and cloud saving (Supabase) ----------
+  var SB_URL = 'https://fmalmeqcyhtrqllhkddu.supabase.co';
+  var SB_KEY = 'sb_publishable_Rzaqq2xYud8JAjlOAmvF_Q_mLjkmlAV';
+  var SHOW_GOOGLE = false; // change to true once Google sign-in is turned on in Supabase
+  var META = 'sll-classroom-screen-cloud-v1';
+  var sb = null, user = null, profile = null, screens = [], cloudT = null, retryT = null, cloudStatus = 'off', busy = false;
+  var meta = (function () { try { return JSON.parse(localStorage.getItem(META)) || {}; } catch (e) { return {}; } })();
+  function saveMeta() { try { localStorage.setItem(META, JSON.stringify(meta)); } catch (e) {} }
+  var acctBtn = document.getElementById('acctBtn'), acctPop = document.getElementById('acctPop');
+  function isPro() { return !!(profile && profile.plan === 'pro'); }
+
+  function normalize(ns) {
+    if (!ns || !Array.isArray(ns.widgets)) ns = { bg: 'sky', widgets: [] };
+    ns.widgets = ns.widgets.filter(function (w) { return w && DEFS[w.type]; });
+    return ns;
+  }
+  function applyState(ns) {
+    quiet = true;
+    Object.keys(live).forEach(function (id) { if (live[id].cleanup) live[id].cleanup(); live[id].el.remove(); });
+    live = {};
+    state = normalize(ns);
+    state.widgets.forEach(render);
+    setBg(state.bg && BGS[state.bg] ? state.bg : 'sky');
+    updateHint(); flush();
+    quiet = false;
+  }
+  function setCloud(s) {
+    cloudStatus = s;
+    acctBtn.classList.toggle('saving', s === 'saving');
+    if (user) acctBtn.textContent = s === 'error' ? '☁️ Not saved ⚠' : '☁️ ' + (s === 'saving' ? 'Saving' : 'Saved');
+    var st = acctPop.querySelector('.acct-status');
+    if (st) { st.textContent = statusText(); st.classList.toggle('warn', s === 'error' || s === 'saving'); }
+  }
+  function statusText() {
+    return cloudStatus === 'saving' ? 'Saving…' : cloudStatus === 'error' ? '⚠ Not saved to your account yet. It will try again.' : cloudStatus === 'saved' ? '✓ Saved to your account' : '';
+  }
+  function markChanged() {
+    meta.dirty = true; meta.at = Date.now(); saveMeta();
+    if (user && meta.id) { setCloud('saving'); clearTimeout(cloudT); cloudT = setTimeout(pushNow, 1500); }
+  }
+  function pushNow() {
+    clearTimeout(cloudT);
+    if (!sb || !user || !meta.id) return Promise.resolve();
+    var startAt = meta.at, id = meta.id;
+    setCloud('saving');
+    return sb.from('cs_screens').update({ data: JSON.parse(JSON.stringify(state)) }).eq('id', id).select('id,updated_at').single().then(function (r) {
+      if (r.error) { setCloud('error'); clearTimeout(retryT); retryT = setTimeout(pushNow, 15000); return; }
+      if (meta.at === startAt) meta.dirty = false;
+      saveMeta();
+      screens.forEach(function (s) { if (s.id === id) s.updated_at = r.data.updated_at; });
+      if (meta.dirty) markChanged(); else setCloud('saved');
+    }, function () { setCloud('error'); clearTimeout(retryT); retryT = setTimeout(pushNow, 15000); });
+  }
+  function openScreen(id) {
+    return sb.from('cs_screens').select('id,name,data,updated_at').eq('id', id).single().then(function (r) {
+      if (r.error || !r.data) { setCloud('error'); return; }
+      meta.id = id; meta.dirty = false; saveMeta();
+      applyState(r.data.data); setCloud('saved'); renderAcct();
+    });
+  }
+  function listScreens() {
+    return sb.from('cs_screens').select('id,name,updated_at').order('updated_at', { ascending: false }).then(function (r) {
+      if (r.error) throw r.error; screens = r.data || []; return screens;
+    });
+  }
+  function onSignedIn() {
+    busy = true; renderAcct();
+    sb.from('cs_profiles').select('plan,founding_supporter').eq('id', user.id).maybeSingle().then(function (p) {
+      profile = (p && p.data) || { plan: 'free', founding_supporter: false };
+      return listScreens();
+    }).then(function (list) {
+      if (!list.length) {
+        return sb.from('cs_screens').insert({ name: 'My classroom', data: JSON.parse(JSON.stringify(state)) }).select('id,name,updated_at').single().then(function (r) {
+          if (r.error) throw r.error;
+          screens = [r.data]; meta.id = r.data.id; meta.dirty = false; saveMeta(); setCloud('saved');
+        });
+      }
+      var target = list.filter(function (s) { return s.id === meta.id; })[0];
+      if (target && meta.dirty && meta.at > Date.parse(target.updated_at)) return pushNow();
+      return openScreen((target || list[0]).id);
+    }).then(function () { busy = false; renderAcct(); }, function (err) {
+      busy = false; setCloud('error');
+      renderAcct('Couldn\'t open your saved screens. ' + (err && err.message ? '(' + err.message + ')' : ''));
+    });
+  }
+  function signedOut() {
+    user = null; profile = null; screens = []; meta.id = null; meta.dirty = false; saveMeta();
+    clearTimeout(cloudT); clearTimeout(retryT); cloudStatus = 'off';
+    acctBtn.classList.remove('saving'); renderAcct();
+  }
+
+  function renderAcct(msg) {
+    if (!sb) { acctBtn.hidden = true; return; }
+    acctBtn.hidden = false;
+    var redirect = location.origin + location.pathname;
+    if (!user) {
+      acctBtn.textContent = '☁️ Sign in';
+      acctPop.innerHTML = '<h3>Save to your account</h3><p>Sign in to keep your classroom screen safe and use it on any computer.</p>' +
+        '<button class="acct-google" data-a="google"><svg width="18" height="18" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Continue with Google</button>' +
+        '<div class="acct-or">or</div><input type="email" id="acctEmail" placeholder="your@email.com" autocomplete="email"><button class="dock-btn blue" data-a="email">Email me a sign-in link</button>' +
+        '<p class="acct-msg" id="acctMsg"></p><p class="small">It\'s free. Tip: use students\' first names only in class lists.</p>';
+      if (!SHOW_GOOGLE) { acctPop.querySelector('[data-a=google]').remove(); acctPop.querySelector('.acct-or').remove(); }
+      else acctPop.querySelector('[data-a=google]').onclick = function () {
+        sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: redirect } }).then(function (r) { if (r && r.error) showMsg(r.error.message, true); });
+      };
+      var em = acctPop.querySelector('#acctEmail');
+      function sendLink() {
+        var v = em.value.trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) { showMsg('Please type your email address.', true); return; }
+        showMsg('Sending…');
+        sb.auth.signInWithOtp({ email: v, options: { emailRedirectTo: redirect } }).then(function (r) {
+          if (r.error) showMsg(r.error.message, true); else showMsg('Check your email and tap the sign-in link. ✉️');
+        });
+      }
+      acctPop.querySelector('[data-a=email]').onclick = sendLink;
+      em.onkeydown = function (e) { if (e.key === 'Enter') sendLink(); };
+      if (msg) showMsg(msg, true);
+      return;
+    }
+    if (cloudStatus === 'off') acctBtn.textContent = '☁️ Account';
+    var badge = profile && profile.founding_supporter ? '<span class="acct-badge gold">⭐ Founding supporter</span>' : isPro() ? '<span class="acct-badge gold">Pro</span>' : '<span class="acct-badge">Free plan</span>';
+    var cur = screens.filter(function (s) { return s.id === meta.id; })[0];
+    var h = '<h3>My account</h3><p class="small" style="margin-bottom:6px">' + esc(user.email || 'Signed in') + '</p>' + badge;
+    if (busy) h += '<p>Loading your classroom screen…</p>';
+    else if (isPro()) {
+      h += '<p class="small" style="margin:6px 0 4px;font-weight:700;color:var(--blue)">My screens</p><select id="acctScreens">' +
+        screens.map(function (s) { return '<option value="' + s.id + '"' + (s.id === meta.id ? ' selected' : '') + '>' + esc(s.name) + '</option>'; }).join('') + '</select>' +
+        '<div class="row"><button class="dock-btn" data-a="new">+ New</button><button class="dock-btn" data-a="rename">Rename</button><button class="dock-btn" data-a="delete"' + (screens.length < 2 ? ' disabled' : '') + '>Delete</button></div>' +
+        '<div id="acctName" hidden style="margin-top:6px"><input type="text" maxlength="60" placeholder="Screen name, e.g. G3 reading"><button class="dock-btn blue" data-a="nameok">Save name</button></div>';
+    } else {
+      h += '<p style="margin:6px 0">Your screen: <b>' + esc(cur ? cur.name : 'My classroom') + '</b></p>' +
+        '<div class="acct-upsell">Want a different screen for each class? <a href="https://ko-fi.com/benteacher" target="_blank" rel="noopener">Become a founding supporter on Ko-fi ☕</a> and get Pro features.</div>';
+    }
+    h += '<div class="acct-status"></div><p class="acct-msg" id="acctMsg"></p><button class="dock-btn" data-a="signout">Sign out</button>';
+    acctPop.innerHTML = h;
+    setCloud(cloudStatus);
+    if (msg) showMsg(msg, true);
+    acctPop.querySelector('[data-a=signout]').onclick = function () {
+      showMsg('Signing out…');
+      var done = function () { sb.auth.signOut().then(signedOut, signedOut); };
+      (meta.dirty ? pushNow() : Promise.resolve()).then(done, done);
+    };
+    if (!isPro() || busy) return;
+    var sel = acctPop.querySelector('#acctScreens'), nameBox = acctPop.querySelector('#acctName'), nameIn = nameBox.querySelector('input'), mode = '';
+    sel.onchange = function () {
+      var id = sel.value; showMsg('Opening…');
+      (meta.dirty ? pushNow() : Promise.resolve()).then(function () { return openScreen(id); });
+    };
+    acctPop.querySelector('[data-a=new]').onclick = function () { mode = 'new'; nameBox.hidden = false; nameIn.value = ''; nameIn.focus(); };
+    acctPop.querySelector('[data-a=rename]').onclick = function () { mode = 'rename'; nameBox.hidden = false; nameIn.value = cur ? cur.name : ''; nameIn.focus(); };
+    nameIn.onkeydown = function (e) { if (e.key === 'Enter') acctPop.querySelector('[data-a=nameok]').click(); };
+    acctPop.querySelector('[data-a=nameok]').onclick = function () {
+      var name = nameIn.value.trim().slice(0, 60); if (!name) return;
+      if (mode === 'rename') {
+        sb.from('cs_screens').update({ name: name }).eq('id', meta.id).select('id').single().then(function (r) {
+          if (r.error) { showMsg(r.error.message, true); return; }
+          screens.forEach(function (s) { if (s.id === meta.id) s.name = name; }); renderAcct();
+        });
+        return;
+      }
+      (meta.dirty ? pushNow() : Promise.resolve()).then(function () {
+        return sb.from('cs_screens').insert({ name: name, data: { bg: state.bg || 'sky', widgets: [] } }).select('id,name,updated_at').single();
+      }).then(function (r) {
+        if (r.error) { showMsg('Couldn\'t add a screen. ' + r.error.message, true); return; }
+        screens.unshift(r.data); return openScreen(r.data.id);
+      });
+    };
+    var del = acctPop.querySelector('[data-a=delete]');
+    del.onclick = function () {
+      if (screens.length < 2) return;
+      if (!del.dataset.sure) { del.dataset.sure = '1'; del.textContent = 'Tap again'; setTimeout(function () { delete del.dataset.sure; del.textContent = 'Delete'; }, 2500); return; }
+      var id = meta.id;
+      sb.from('cs_screens').delete().eq('id', id).then(function (r) {
+        if (r.error) { showMsg(r.error.message, true); return; }
+        screens = screens.filter(function (s) { return s.id !== id; });
+        meta.id = null; return openScreen(screens[0].id);
+      });
+    };
+  }
+  function showMsg(t, bad) { var m = acctPop.querySelector('#acctMsg'); if (m) { m.textContent = t; m.classList.toggle('bad', !!bad); } }
+
+  acctBtn.onclick = function (e) { e.stopPropagation(); pop.hidden = true; acctPop.hidden = !acctPop.hidden; };
+  document.addEventListener('click', function (e) { if (!acctPop.hidden && !acctPop.contains(e.target) && e.target !== acctBtn) acctPop.hidden = true; });
+
+  function initCloud() {
+    if (!window.supabase || !window.supabase.createClient) return;
+    try { sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'implicit' } }); }
+    catch (e) { sb = null; return; }
+    renderAcct();
+    sb.auth.onAuthStateChange(function (ev, session) {
+      var u = session && session.user;
+      if (u && (!user || user.id !== u.id)) {
+        user = u;
+        if (/access_token|error_description/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search);
+        setTimeout(onSignedIn, 0);
+      } else if (!u && user) setTimeout(signedOut, 0);
+      else if (!u) renderAcct();
+    });
+  }
+  if (window.supabase && window.supabase.createClient) initCloud();
+  else if (location.protocol === 'https:' || location.protocol === 'http:') {
+    var sc = document.createElement('script');
+    sc.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+    sc.onload = initCloud;
+    document.head.appendChild(sc);
+  }
+
+})();
+</script>
+</body>
+</html>
