@@ -544,14 +544,13 @@
       syncBtn();
     }
 
-    // One page view: size the book to the shape of the first page, so there are no white side bands
+    // Size the book to the shape of its pages (one page or an open two-page book), so it is never cropped
     function fitSingle() {
-      if (spread) return;
       var im = imgOf(0, 'front');
       if (!im || !im.naturalWidth) return;
-      var a = im.naturalWidth / im.naturalHeight;
+      var a = im.naturalWidth / im.naturalHeight * (spread ? 2 : 1);   // an open book is two pages wide
       var stage = book.parentNode;
-      var Hs = stage.clientHeight, Ws = stage.clientWidth * 0.92;
+      var Hs = stage.clientHeight, Ws = stage.clientWidth * (spread ? 0.94 : 0.92);
       var w = Hs * a, hh = Hs;
       if (w > Ws) { w = Ws; hh = w / a; }
       book.style.width = Math.round(w) + 'px';

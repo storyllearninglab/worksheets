@@ -402,6 +402,27 @@ button, select, input, textarea { font: inherit; }
 .wx-res button { text-align: left; border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 5px 8px; font-size: .82rem; cursor: pointer; }
 .wx-res button:hover { background: var(--blue-soft); }
 
+/* Layouts */
+#layoutPop { position: absolute; bottom: 70px; right: 12px; width: 560px; max-width: calc(100vw - 24px); max-height: calc(100% - 90px); overflow: auto; background: #fff; border-radius: 18px; box-shadow: 0 14px 40px rgba(0,0,0,.25); padding: 18px; z-index: 7; }
+#layoutPop[hidden] { display: none; }
+#layoutPop h3 { margin: 0 0 4px; color: var(--blue); font-size: 1.15rem; }
+#layoutPop > p { margin: 0 0 12px; color: var(--muted); font-size: .88rem; }
+#layoutPop.welcome { left: 50%; top: 50%; bottom: auto; right: auto; transform: translate(-50%, -50%); width: 640px; }
+#layoutPop.welcome h3 { font-size: 1.5rem; }
+.lay-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+.lay-card { text-align: left; border: 2px solid var(--line); background: #fff; border-radius: 14px; padding: 10px 12px; cursor: pointer; color: var(--ink); font: inherit; transition: border-color .15s, transform .1s; }
+.lay-card:hover { border-color: var(--blue); }
+.lay-card:active { transform: scale(.98); }
+.lay-card .e { font-size: 1.7rem; line-height: 1; }
+.lay-card b { display: block; margin: 6px 0 2px; color: var(--blue); font-size: .95rem; }
+.lay-card small { display: block; color: var(--muted); font-size: .74rem; line-height: 1.35; }
+.lay-card.sure { border-color: var(--amber); background: #fff8e6; }
+.lay-card.sure small { color: #9a5b00; font-weight: 700; }
+.lay-foot { margin-top: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.lay-foot span { font-size: .78rem; color: var(--muted); }
+#app.dock-left #layoutPop:not(.welcome) { bottom: 12px; left: 116px; right: auto; }
+#app.dock-right #layoutPop:not(.welcome) { bottom: 12px; right: 116px; }
+
 #tools { flex: 1; min-width: 0; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: thin; }
 #dock { flex: none; display: flex; align-items: center; gap: 6px; padding: 8px 10px; background: rgba(255,255,255,.96); border-top: 1px solid var(--line); overflow-x: auto; z-index: 5; }
 #dock .add { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 56px; flex: none; white-space: nowrap; padding: 5px 6px; border: 0; border-radius: 12px; background: transparent; color: var(--blue); font-size: .72rem; font-weight: 700; cursor: pointer; }
@@ -463,6 +484,7 @@ button, select, input, textarea { font: inherit; }
     <div class="sep"></div>
     <a href="https://ko-fi.com/benteacher" target="_blank" rel="noopener">Support on Ko-fi ☕</a>
     <button class="dock-btn" id="acctBtn" hidden>☁️ Sign in</button>
+    <button class="dock-btn blue" id="layBtn">✨ Layouts</button>
     <button class="dock-btn" id="classBtn">👥 Class</button>
     <button class="dock-btn" id="barBtn">Move bar</button>
     <button class="dock-btn" id="bgBtn">Background</button>
@@ -470,6 +492,7 @@ button, select, input, textarea { font: inherit; }
     <button class="dock-btn blue" id="fullBtn">Full screen</button>
   </div>
   <div id="bgpop" hidden></div>
+  <div id="layoutPop" hidden></div>
   <div id="classPop" hidden></div>
   <div id="barpop" hidden><b>Put the bar</b><button class="dock-btn" data-pos="bottom">⬇ At the bottom</button><button class="dock-btn" data-pos="left">⬅ On the left</button><button class="dock-btn" data-pos="right">➡ On the right</button></div>
   <div id="acctPop" hidden></div>
@@ -544,6 +567,7 @@ button, select, input, textarea { font: inherit; }
   function nextId() { return 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
 
   function addWidget(type, at) {
+    var lp0 = document.getElementById('layoutPop'); if (lp0 && lp0.classList.contains('welcome')) lp0.hidden = true;
     var d = DEFS[type], r = stage.getBoundingClientRect();
     var n = state.widgets.length;
     var w = Math.min(d.w, r.width - 20), h = Math.min(d.h, r.height - 20);
@@ -2040,6 +2064,12 @@ button, select, input, textarea { font: inherit; }
   }
 
   // ---------- Book / PDF / picture viewer ----------
+  var FIT_SCRIPT = '<script>(function(){function fit(){var b=document.getElementById("book");if(!b||!b.parentNode)return;var im=b.querySelector("img");if(!im||!im.naturalWidth)return;' +
+    'var sp=b.classList.contains("spread"),a=im.naturalWidth/im.naturalHeight*(sp?2:1),st=b.parentNode,H=st.clientHeight,W=st.clientWidth*(sp?.94:.92),w=H*a,h=H;' +
+    'if(w>W){w=W;h=w/a;}b.style.width=Math.round(w)+"px";b.style.height=Math.round(h)+"px";}' +
+    'window.addEventListener("resize",fit);window.addEventListener("load",fit);setTimeout(fit,50);setTimeout(fit,400);' +
+    'var b0=document.getElementById("book");if(b0&&window.ResizeObserver)new ResizeObserver(fit).observe(b0.parentNode);' +
+    'document.querySelectorAll("img").forEach(function(i){if(!i.complete)i.addEventListener("load",fit);});})();<\/script>';
   function mountViewer(body, wd, save, head) {
     var D = wd.data;
     var area = el('div', 'vw');
@@ -2067,8 +2097,16 @@ button, select, input, textarea { font: inherit; }
       if (/pdf/i.test(type) || /\.pdf$/i.test(name)) return showPdf(blob);
       [prevB, nextB, pageEl].forEach(function (x) { x.hidden = true; });
       url = URL.createObjectURL(blob);
+      if (!/^image\//.test(type) && rec.text == null && blob.size < 60e6) {
+        blob.text().then(function (t) { rec.text = t; show(rec); }); return;
+      }
       if (/^image\//.test(type)) { area.innerHTML = '<img alt="">'; area.querySelector('img').src = url; return; }
-      // Flipbook or other HTML page, in a sandbox so it can't touch this page
+      // Flipbook or other HTML page, in a sandbox so it can't touch this page.
+      // Flipbooks get a small extra script so older two-page books fit the widget instead of being cropped.
+      if (/id=["']book["']/.test(rec.text || '')) {
+        if (url) URL.revokeObjectURL(url);
+        url = URL.createObjectURL(new Blob([rec.text.replace(/<\/body>/i, FIT_SCRIPT + '</body>')], { type: 'text/html' }));
+      }
       var f = document.createElement('iframe');
       f.setAttribute('sandbox', 'allow-scripts allow-popups allow-downloads allow-modals');
       f.setAttribute('allow', 'fullscreen');
@@ -2252,6 +2290,68 @@ button, select, input, textarea { font: inherit; }
     return function () { clearInterval(timer); };
   }
 
+  // ---------- Ready-made layouts ----------
+  // Positions are fractions of the screen: [type, x, y, w, h, data]
+  var LAYOUTS = [
+    { id: 'morning', e: '☀️', name: 'Morning routine', desc: 'Clock, weather, feelings check-in, timetable and word of the day', bg: 'sky', w: [
+      ['clock', .01, .02, .31, .30], ['weather', .01, .34, .31, .62, { mode: 'pick' }], ['feelings', .33, .02, .38, .52, { mode: 'names' }],
+      ['timetable', .72, .02, .27, .94], ['word', .33, .56, .38, .40]] },
+    { id: 'group', e: '👥', name: 'Group work', desc: 'Groups, timer, voice level, task list and team points', bg: 'forest', w: [
+      ['groups', .01, .02, .45, .52], ['timer', .47, .02, .25, .52], ['voice', .73, .02, .26, .52, { v: 3 }],
+      ['points', .01, .56, .45, .40], ['tasks', .47, .56, .52, .40, { items: [{ t: 'Read the task together', done: false }, { t: 'Share your ideas', done: false }, { t: 'Write your answer', done: false }, { t: 'Get ready to present', done: false }] }]] },
+    { id: 'reading', e: '📚', name: 'Reading lesson', desc: 'Book or PDF viewer, retelling frames, word of the day and timer', bg: 'paper', w: [
+      ['viewer', .01, .02, .60, .94], ['frames', .62, .02, .37, .33, { set: 'retell' }], ['word', .62, .37, .37, .33], ['timer', .62, .72, .37, .24]] },
+    { id: 'speaking', e: '🗣️', name: 'Speaking practice', desc: 'Question of the day, sentence frames, name picker, timer and story dice', bg: 'sunset', w: [
+      ['question', .01, .02, .48, .42], ['frames', .51, .02, .48, .42, { set: 'opinion' }], ['names', .01, .46, .32, .50],
+      ['timer', .34, .46, .30, .50, { total: 60 }], ['dice', .65, .46, .34, .50, { words: true }]] },
+    { id: 'phonics', e: '🔤', name: 'Phonics time', desc: 'Sound of the day, word builder and spelling check', bg: 'plain', w: [
+      ['phonics', .01, .02, .44, .45], ['builder', .01, .49, .44, .47, { chain: 0 }], ['spelling', .46, .02, .53, .60], ['timer', .46, .64, .53, .32]] },
+    { id: 'quiet', e: '🤫', name: 'Quiet work', desc: 'Silent work symbol, timer, noise meter and task list', bg: 'night', w: [
+      ['symbol', .01, .02, .30, .50, { s: 0 }], ['timer', .32, .02, .36, .55, { total: 900 }], ['noise', .69, .02, .30, .50, { limit: 45 }],
+      ['voice', .01, .54, .30, .42, { v: 0 }], ['tasks', .32, .59, .67, .37]] },
+    { id: 'calm', e: '🌬️', name: 'Calm start', desc: 'Breathing, feelings and a short note for after recess', bg: 'forest', w: [
+      ['breathe', .01, .02, .40, .94], ['feelings', .42, .02, .57, .55], ['note', .42, .59, .57, .37, { text: 'Welcome back! Take a deep breath and get ready to learn. 😊', c: '#dff3e4' }]] }
+  ];
+  var layoutPop = null;
+  function applyLayout(L) {
+    Object.keys(live).slice().forEach(removeWidget);
+    state.widgets = [];
+    var r = stage.getBoundingClientRect(), top = 50, H = r.height - top - 6;
+    quiet = true;
+    L.w.forEach(function (it) {
+      var d = DEFS[it[0]]; if (!d) return;
+      var data = JSON.parse(JSON.stringify(d.data));
+      if (it[5]) Object.keys(it[5]).forEach(function (k) { data[k] = JSON.parse(JSON.stringify(it[5][k])); });
+      var wd = { id: nextId(), type: it[0], x: Math.round(it[1] * r.width), y: Math.round(top + it[2] * H), w: Math.round(it[3] * r.width), h: Math.round(it[4] * H), data: data };
+      state.widgets.push(wd); render(wd);
+    });
+    quiet = false;
+    setBg(L.bg); updateHint(); save();
+    if (typeof markChanged === 'function') markChanged();
+  }
+  function openLayouts(welcome) {
+    layoutPop = document.getElementById('layoutPop');
+    ['bgpop', 'barpop', 'acctPop', 'classPop'].forEach(function (id) { var p = document.getElementById(id); if (p) p.hidden = true; });
+    layoutPop.classList.toggle('welcome', !!welcome);
+    var has = state.widgets.length > 0;
+    layoutPop.innerHTML = (welcome ? '<h3>Welcome to Classroom Screen 👋</h3><p>Pick a ready-made screen to start. You can move, resize, add or remove anything afterwards.</p>'
+      : '<h3>✨ Ready-made layouts</h3><p>One tap sets up a whole screen.' + (has ? ' This replaces what\'s on your screen now.' : '') + '</p>') +
+      '<div class="lay-grid">' + LAYOUTS.map(function (L) { return '<button class="lay-card" data-l="' + L.id + '"><span class="e">' + L.e + '</span><b>' + esc(L.name) + '</b><small>' + esc(L.desc) + '</small></button>'; }).join('') + '</div>' +
+      '<div class="lay-foot"><span>' + (welcome ? 'Tip: add more tools from the bar at any time.' : 'Signed in with Pro? Make a new screen first in ☁️ to keep this one.') + '</span><button class="dock-btn" data-a="empty">' + (welcome ? 'Start with an empty screen' : 'Close') + '</button></div>';
+    layoutPop.hidden = false;
+    layoutPop.onclick = function (e) {
+      if (e.target.closest('[data-a=empty]')) { layoutPop.hidden = true; return; }
+      var b = e.target.closest('.lay-card'); if (!b) return;
+      var L = LAYOUTS.filter(function (x) { return x.id === b.dataset.l; })[0];
+      if (state.widgets.length && !welcome && !b.classList.contains('sure')) {
+        layoutPop.querySelectorAll('.sure').forEach(function (x) { x.classList.remove('sure'); x.querySelector('small').textContent = LAYOUTS.filter(function (y) { return y.id === x.dataset.l; })[0].desc; });
+        b.classList.add('sure'); b.querySelector('small').textContent = 'Tap again to replace your screen';
+        return;
+      }
+      layoutPop.hidden = true; applyLayout(L);
+    };
+  }
+
   // ---------- Note ----------
   var NOTE_COLORS = ['#fff6c7', '#ffe0e6', '#dff3e4', '#dceeff', '#ffffff'];
   function mountNote(body, wd, save) {
@@ -2269,6 +2369,8 @@ button, select, input, textarea { font: inherit; }
   document.querySelectorAll('[data-add]').forEach(function (b) { b.onclick = function () { addWidget(b.dataset.add); }; });
   document.getElementById('classBtn').onclick = function (e) { e.stopPropagation(); var cp = document.getElementById('classPop'); if (cp.hidden) openClassPop(!Object.keys(ensureClasses().lists).length); else cp.hidden = true; };
   document.addEventListener('click', function (e) { var cp = document.getElementById('classPop'); if (!cp.hidden && !cp.contains(e.target) && e.target.id !== 'classBtn' && !e.target.closest('[data-a=edit]') && !e.target.closest('select') && document.body.contains(e.target)) cp.hidden = true; });
+  document.getElementById('layBtn').onclick = function (e) { e.stopPropagation(); var lp = document.getElementById('layoutPop'); if (lp.hidden || lp.classList.contains('welcome')) openLayouts(false); else lp.hidden = true; };
+  document.addEventListener('click', function (e) { var lp = document.getElementById('layoutPop'); if (!lp.hidden && !lp.contains(e.target) && e.target.id !== 'layBtn' && document.body.contains(e.target)) lp.hidden = true; });
   var toolsBar = document.getElementById('tools');
   var appEl = document.getElementById('app'), tPrev = document.getElementById('tPrev'), tNext = document.getElementById('tNext');
   function vertical() { return appEl.classList.contains('dock-side'); }
@@ -2338,11 +2440,7 @@ button, select, input, textarea { font: inherit; }
   // ---------- start ----------
   if (!state || !Array.isArray(state.widgets)) {
     state = { bg: 'sky', widgets: [] };
-    var r = stage.getBoundingClientRect();
-    addWidget('clock', { x: 20, y: 60 });
-    addWidget('timer', { x: Math.max(20, r.width - 320), y: 60 });
-    addWidget('symbol', { x: 20, y: Math.max(60, r.height - 340) });
-    addWidget('word', { x: Math.max(20, r.width / 2 - 190), y: Math.max(60, r.height / 2 - 120) });
+    var firstVisit = true;
   } else {
     state.widgets = state.widgets.filter(function (w) { return DEFS[w.type]; });
     state.widgets.forEach(render);
@@ -2350,6 +2448,7 @@ button, select, input, textarea { font: inherit; }
   setBg(state.bg && BGS[state.bg] ? state.bg : 'sky');
   updateHint(); updateClassBtn();
   quiet = false;
+  if (!state.widgets.length) setTimeout(function () { if (!state.widgets.length) openLayouts(true); }, 50);
   // ---------- Accounts and cloud saving (Supabase) ----------
   var SB_URL = 'https://fmalmeqcyhtrqllhkddu.supabase.co';
   var SB_KEY = 'sb_publishable_Rzaqq2xYud8JAjlOAmvF_Q_mLjkmlAV';
@@ -2375,6 +2474,7 @@ button, select, input, textarea { font: inherit; }
     state.widgets.forEach(render);
     setBg(state.bg && BGS[state.bg] ? state.bg : 'sky');
     updateHint(); updateClassBtn(); flush();
+    var lpw = document.getElementById('layoutPop'); if (lpw && state.widgets.length && lpw.classList.contains('welcome')) lpw.hidden = true;
     quiet = false;
   }
   function setCloud(s) {
