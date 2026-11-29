@@ -251,6 +251,7 @@
     var nextBtn = document.getElementById('next');
     var prevBtn = document.getElementById('prev');
     var countEl = document.getElementById('count');
+    var onView = function () {};   // the classroom tools replace this
 
     function startSound() {
       if (!snd || played) return;
@@ -275,6 +276,7 @@
       countEl.textContent = t;
       prevBtn.disabled = cur === 0;
       nextBtn.disabled = cur >= L;
+      onView();
     }
 
     function flipAnim(i) {
@@ -557,8 +559,288 @@
     }
     fitSingle();
     window.addEventListener('resize', fitSingle);
+    // Re-fit whenever the space for the book changes (the toolbar wrapping, the browser bars, rotating the iPad)
+    if (window.ResizeObserver) new ResizeObserver(function () { fitSingle(); }).observe(book.parentNode);
+    setTimeout(fitSingle, 300);
     var firstImg = imgOf(0, 'front');
     if (firstImg && !firstImg.complete) firstImg.addEventListener('load', fitSingle);
+
+
+    /* ---------- Classroom tools: pen, highlighter, text, eraser, spotlight, zoom, go to page, full screen ----------
+       Marks are kept for each page while the flipbook is open. They are stored as fractions of the
+       page size, so they stay in place when the window is resized or zoomed. */
+    var toolsEl = document.getElementById('tools');
+    if (toolsEl) (function () {
+      var zoomer = document.getElementById('zoomer');
+      var spotEl = document.getElementById('spot');
+      var gotoEl = document.getElementById('goto');
+      var ink = document.createElement('div');
+      ink.className = 'ink';
+      var cv = document.createElement('canvas');
+      var texts = document.createElement('div');
+      ink.appendChild(cv); ink.appendChild(texts);
+      book.appendChild(ink);
+      var g = cv.getContext('2d');
+
+      var mode = 'turn', color = '#1b1b1b', size = 1;   // size: 0 small, 1 medium, 2 large
+      var PEN = [0.004, 0.008, 0.014], TXT = [0.03, 0.045, 0.065], SPOT = [0.12, 0.18, 0.26];
+      var marks = {}, hist = {};
+      var skipHide = false;
+      var stroke = null, erasing = false, zoom = { z: 1, x: 0, y: 0 }, zp = null;
+
+      function items() { return marks[cur] || (marks[cur] = []); }
+      function save() { (hist[cur] || (hist[cur] = [])).push(JSON.stringify(items())); if (hist[cur].length > 60) hist[cur].shift(); }
+      function rect() { return book.getBoundingClientRect(); }
+      function pt(e) { var r = rect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; }
+
+      function resize() {
+        var dpr = window.devicePixelRatio || 1;
+        cv.width = Math.round(book.offsetWidth * dpr); cv.height = Math.round(book.offsetHeight * dpr);
+        redraw();
+      }
+
+      function drawStroke(s) {
+        var W = cv.width, H = cv.height;
+        g.save();
+        g.lineCap = 'round'; g.lineJoin = 'round';
+        g.strokeStyle = s.hl ? 'rgba(255, 221, 0, .42)' : s.c;
+        g.lineWidth = s.w * H * (s.hl ? 3.2 : 1);
+        g.beginPath();
+        s.p.forEach(function (q, i) { if (i) g.lineTo(q[0] * W, q[1] * H); else g.moveTo(q[0] * W, q[1] * H); });
+        if (s.p.length === 1) g.lineTo(s.p[0][0] * W + 0.1, s.p[0][1] * H);
+        g.stroke();
+        g.restore();
+      }
+
+      function redrawInk() {
+        g.clearRect(0, 0, cv.width, cv.height);
+        items().forEach(function (m) { if (m.t === 's') drawStroke(m); });
+      }
+      function redraw() { redrawInk(); drawTexts(); }
+
+      function drawTexts() {
+        texts.textContent = '';
+        var H = book.offsetHeight;
+        items().forEach(function (m) {
+          if (m.t !== 'x') return;
+          var box = document.createElement('div');
+          box.className = 'tb';
+          box.style.left = (m.x * 100) + '%'; box.style.top = (m.y * 100) + '%';
+          box.style.color = m.c; box.style.fontSize = Math.max(10, m.s * H) + 'px';
+          var tx = document.createElement('span'); tx.className = 'tx'; tx.textContent = m.v;
+          var h = document.createElement('span'); h.className = 'h'; h.textContent = '✥'; h.title = 'Move';
+          var x = document.createElement('span'); x.className = 'x'; x.textContent = '×'; x.title = 'Delete';
+          box.appendChild(h); box.appendChild(x); box.appendChild(tx);
+          texts.appendChild(box);
+          tx.addEventListener('pointerdown', function (e) {
+            if (mode !== 'text') return;
+            e.stopPropagation();
+            tx.contentEditable = 'true'; tx.focus();
+          });
+          tx.addEventListener('blur', function () {
+            tx.contentEditable = 'false';
+            var v = tx.textContent.replace(/ /g, ' ');
+            if (v === m.v) return;
+            save();
+            if (!v.trim()) items().splice(items().indexOf(m), 1); else m.v = v;
+            redraw();
+          });
+          tx.addEventListener('keydown', function (e) { if (e.key === 'Escape') tx.blur(); e.stopPropagation(); });
+          x.addEventListener('pointerdown', function (e) {
+            e.stopPropagation(); e.preventDefault();
+            save(); items().splice(items().indexOf(m), 1); redraw();
+          });
+          h.addEventListener('pointerdown', function (e) {
+            e.stopPropagation(); e.preventDefault();
+            save();
+            var moveTo = function (ev) { var q = pt(ev); m.x = Math.max(0, Math.min(1, q[0])); m.y = Math.max(0, Math.min(1, q[1])); box.style.left = (m.x * 100) + '%'; box.style.top = (m.y * 100) + '%'; };
+            var up = function () { window.removeEventListener('pointermove', moveTo); window.removeEventListener('pointerup', up); };
+            window.addEventListener('pointermove', moveTo); window.addEventListener('pointerup', up);
+          });
+        });
+      }
+
+      function newText(q) {
+        save();
+        var m = { t: 'x', x: q[0], y: q[1], v: '', c: color, s: TXT[size] };
+        items().push(m);
+        drawTexts();
+        var boxes = texts.querySelectorAll('.tx'), tx = boxes[boxes.length - 1];
+        tx.contentEditable = 'true';
+        setTimeout(function () { tx.focus(); }, 0);
+      }
+
+      function eraseAt(e) {
+        var r = rect(), px = e.clientX - r.left, py = e.clientY - r.top, R = 16;
+        var list = items(), hit = -1;
+        for (var i = list.length - 1; i >= 0 && hit < 0; i--) {
+          var m = list[i];
+          if (m.t === 's') {
+            if (m.p.some(function (q) { return Math.abs(q[0] * r.width - px) < R && Math.abs(q[1] * r.height - py) < R; })) hit = i;
+          } else {
+            var b = texts.children[list.filter(function (n, k) { return n.t === 'x' && k < i; }).length];
+            if (b) { var br = b.getBoundingClientRect(); if (e.clientX > br.left && e.clientX < br.right && e.clientY > br.top && e.clientY < br.bottom) hit = i; }
+          }
+        }
+        if (hit >= 0) { if (!erasing) { save(); erasing = true; } list.splice(hit, 1); redraw(); }
+      }
+
+      function setZoom(z, x, y) {
+        zoom = { z: z, x: x, y: y };
+        zoomer.style.transform = z > 1 ? 'translate(' + x + 'px,' + y + 'px) scale(' + z + ')' : '';
+        var zb = toolsEl.querySelector('[data-tool="zoom"]');
+        if (zb) zb.textContent = z > 1 ? 'Zoom out' : 'Zoom';
+      }
+
+      // Stop drawing gestures from also turning the page
+      ['pointerdown', 'pointermove', 'pointerup', 'touchstart', 'touchend'].forEach(function (ev) {
+        ink.addEventListener(ev, function (e) { if (mode !== 'turn') e.stopPropagation(); }, { passive: ev.indexOf('touch') === 0 });
+      });
+
+      ink.addEventListener('pointerdown', function (e) {
+        if (mode === 'turn' || e.button > 0) return;
+        if (document.activeElement && document.activeElement.isContentEditable) document.activeElement.blur();
+        try { ink.setPointerCapture(e.pointerId); } catch (err) {}
+        if (mode === 'pen' || mode === 'hl') {
+          save();
+          stroke = { t: 's', hl: mode === 'hl', c: color, w: PEN[size], p: [pt(e)] };
+          items().push(stroke); redrawInk();
+        } else if (mode === 'erase') {
+          erasing = false; eraseAt(e);
+        } else if (mode === 'text') {
+          newText(pt(e));
+        } else if (mode === 'zoom') {
+          var zr = zoomer.getBoundingClientRect();
+          zp = { sx: e.clientX, sy: e.clientY, x0: zoom.x, y0: zoom.y, moved: false, lx: e.clientX - zr.left, ly: e.clientY - zr.top };
+        }
+      });
+      ink.addEventListener('pointermove', function (e) {
+        if (stroke) { stroke.p.push(pt(e)); redrawInk(); }
+        else if (mode === 'erase' && e.buttons) eraseAt(e);
+        else if (zp && zoom.z > 1) {
+          var dx = e.clientX - zp.sx, dy = e.clientY - zp.sy;
+          if (Math.abs(dx) + Math.abs(dy) > 6) { zp.moved = true; zoomer.classList.add('panning'); setZoom(zoom.z, zp.x0 + dx, zp.y0 + dy); }
+        }
+      });
+      function up() {
+        stroke = null; erasing = false;
+        if (zp) {
+          zoomer.classList.remove('panning');
+          if (!zp.moved) {
+            if (zoom.z > 1) setZoom(1, 0, 0);
+            else {
+              // Zoom in around the tapped point (in the zoomer's own, unscaled coordinates)
+              var Z = 2, px = zp.lx, py = zp.ly;
+              setZoom(Z, px * (1 - Z), py * (1 - Z));
+            }
+          }
+          zp = null;
+        }
+      }
+      ink.addEventListener('pointerup', up);
+      ink.addEventListener('pointercancel', up);
+
+      // Spotlight: darkens everything but a circle that follows your finger or mouse
+      function spotAt(x, y) {
+        var R = Math.round(SPOT[size] * Math.min(window.innerWidth, window.innerHeight));
+        spotEl.style.background = 'radial-gradient(circle ' + R + 'px at ' + x + 'px ' + y + 'px, rgba(0,0,0,0) ' + (R - 2) + 'px, rgba(0,0,0,.82) ' + (R + 2) + 'px)';
+        spotEl.dataset.x = x; spotEl.dataset.y = y;
+      }
+      spotEl.addEventListener('pointermove', function (e) { spotAt(e.clientX, e.clientY); });
+      spotEl.addEventListener('pointerdown', function (e) { spotAt(e.clientX, e.clientY); });
+
+      function setMode(m) {
+        if (document.activeElement && document.activeElement.isContentEditable) document.activeElement.blur();
+        if (m === 'zoom' && mode === 'zoom') { setZoom(1, 0, 0); m = 'turn'; }
+        if (m === 'turn' && zoom.z > 1) setZoom(1, 0, 0);
+        mode = m;
+        ink.className = 'ink' + (m !== 'turn' && m !== 'spot' ? ' live m-' + m : '') + (m === 'text' ? ' m-text' : '');
+        spotEl.classList.toggle('on', m === 'spot');
+        if (m === 'spot') spotAt(window.innerWidth / 2, window.innerHeight / 2);
+        toolsEl.querySelectorAll('[data-tool]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.tool === m)); });
+      }
+
+      toolsEl.querySelectorAll('[data-tool]').forEach(function (b) {
+        b.addEventListener('click', function () { setMode(b.dataset.tool); });
+      });
+      toolsEl.querySelectorAll('[data-color]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          color = b.dataset.color;
+          toolsEl.querySelectorAll('[data-color]').forEach(function (s) { s.setAttribute('aria-pressed', String(s === b)); });
+          if (mode === 'turn' || mode === 'spot' || mode === 'zoom' || mode === 'erase') setMode('pen');
+        });
+      });
+      var sizeBtn = document.getElementById('size');
+      sizeBtn.addEventListener('click', function () {
+        size = (size + 1) % 3;
+        sizeBtn.textContent = 'Size: ' + ['S', 'M', 'L'][size];
+        if (mode === 'spot') spotAt(+spotEl.dataset.x || window.innerWidth / 2, +spotEl.dataset.y || window.innerHeight / 2);
+      });
+      document.getElementById('undo').addEventListener('click', function () {
+        var h = hist[cur];
+        if (h && h.length) { marks[cur] = JSON.parse(h.pop()).filter(function (m) { return m.t !== 'x' || m.v.trim(); }); redraw(); }
+      });
+      document.getElementById('clear').addEventListener('click', function () {
+        if (!items().length) return;
+        save(); marks[cur] = []; redraw();
+      });
+
+      // Go to page
+      var views = [];
+      for (var v = 0; v <= L; v++) {
+        var t;
+        if (v === L) t = 'End';
+        else if (spread) t = v === 0 ? 'Front cover' : 'Pages ' + (2 * v) + '-' + (2 * v + 1);
+        else t = 'Page ' + (v + 1);
+        views.push('<option value="' + v + '">' + t + '</option>');
+      }
+      gotoEl.innerHTML = views.join('');
+      gotoEl.addEventListener('change', function () {
+        if (drag) return;
+        cur = Math.max(0, Math.min(L, +gotoEl.value));
+        skipHide = true;
+        leaves.forEach(function (l) { l.style.transition = 'none'; });
+        place(-1); void book.offsetWidth;
+        leaves.forEach(function (l) { l.style.transition = ''; });
+        label();
+        gotoEl.blur();
+      });
+
+      // Full screen (hidden where the browser does not allow it)
+      var fsBtn = document.getElementById('fs');
+      var root = document.documentElement;
+      var canFs = document.fullscreenEnabled || document.webkitFullscreenEnabled;
+      if (!canFs) fsBtn.style.display = 'none';
+      fsBtn.addEventListener('click', function () {
+        var inFs = document.fullscreenElement || document.webkitFullscreenElement;
+        try {
+          if (inFs) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+          else { var p = (root.requestFullscreen || root.webkitRequestFullscreen).call(root); if (p && p.catch) p.catch(function () {}); }
+        } catch (err) {}
+      });
+      function fsLabel() { fsBtn.textContent = (document.fullscreenElement || document.webkitFullscreenElement) ? 'Exit full screen' : 'Full screen'; }
+      document.addEventListener('fullscreenchange', fsLabel);
+      document.addEventListener('webkitfullscreenchange', fsLabel);
+
+      // A new page: show its own marks, reset the zoom, and keep the menu in step
+      onView = function () {
+        if (document.activeElement && document.activeElement.isContentEditable) document.activeElement.blur();
+        if (zoom.z > 1) setZoom(1, 0, 0);
+        gotoEl.value = String(cur);
+        if (!curl && !skipHide) {
+          ink.style.visibility = 'hidden';
+          clearTimeout(onView.t);
+          onView.t = setTimeout(function () { ink.style.visibility = ''; }, 900);
+        }
+        skipHide = false;
+        redraw();
+      };
+
+      window.addEventListener('resize', function () { setTimeout(resize, 50); });
+      if (window.ResizeObserver) new ResizeObserver(function () { resize(); }).observe(book);
+      setMode('turn');
+      resize();
+    })();
 
     place(-1);
     label();
@@ -600,11 +882,37 @@
       '<meta name="viewport" content="width=device-width, initial-scale=1">' +
       '<title>' + esc(title) + '</title><style>' +
       'html,body{margin:0;height:100%;' + bgCss + 'font-family:Arial,Helvetica,sans-serif;color:#fff;}' +
+      'body{display:flex;flex-direction:column;}' +
       '.bar{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;gap:10px;text-shadow:0 1px 3px rgba(0,0,0,.6);}' +
       '.bar h1{font-size:18px;margin:0;flex:1;}' +
       '.bar .logo{height:44px;width:auto;margin-right:10px;}' +
+      '.book .leaf:first-child .face.front,.book .leaf:first-child .face.front img{background:#24507a;}' +
+      '.book .leaf:first-child .face.front img{object-fit:cover;}' +
       '.bar .count{font-size:15px;}' +
-      '.stage{position:relative;height:calc(100% - 130px);display:flex;align-items:center;justify-content:center;}' +
+      '.stage{position:relative;flex:1;min-height:0;overflow:hidden;display:flex;align-items:center;justify-content:center;}' +
+      '.zoomer{position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center;transform-origin:0 0;transition:transform .25s ease;}' +
+      '.zoomer.panning{transition:none;}' +
+      '.tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;padding:2px 12px 8px;position:relative;z-index:1001;}' +
+      '.tools button,.tools select{min-height:36px;padding:4px 9px;border:0;border-radius:10px;background:rgba(255,255,255,.92);color:#1f3a52;font:700 14px Arial,sans-serif;cursor:pointer;}' +
+      '.tools button[aria-pressed=true]{background:#f5a623;color:#2a1d00;}' +
+      '.tools .sep{width:1px;height:26px;background:rgba(255,255,255,.55);margin:0 2px;}' +
+      '.barbtn{min-height:34px;padding:4px 10px;border:0;border-radius:10px;background:rgba(255,255,255,.92);color:#1f3a52;font:700 14px Arial,sans-serif;cursor:pointer;text-shadow:none;}' +
+      '.barbtn:focus-visible{outline:3px solid #fff;outline-offset:2px;}' +
+      '.bar .count:has(+ #goto){display:none;}' +
+      '.tools .sw{width:30px;min-width:30px;height:30px;min-height:30px;padding:0;border-radius:50%;border:3px solid #fff;}' +
+      '.tools .sw[aria-pressed=true]{box-shadow:0 0 0 3px #f5a623;}' +
+      '.tools button:focus-visible,.tools select:focus-visible,.controls button:focus-visible{outline:3px solid #fff;outline-offset:2px;}' +
+      '.ink{position:absolute;inset:0;z-index:60;pointer-events:none;}' +
+      '.ink canvas{position:absolute;inset:0;width:100%;height:100%;}' +
+      '.ink.live{pointer-events:auto;touch-action:none;cursor:crosshair;}' +
+      '.ink.m-text{cursor:text;}.ink.m-zoom{cursor:zoom-in;}' +
+      '.tb{position:absolute;transform:translateY(-50%);padding:2px 4px;line-height:1.15;font-family:Arial,sans-serif;font-weight:700;white-space:pre-wrap;}' +
+      '.tb .tx{display:inline-block;min-width:1.2em;outline:none;}' +
+      '.tb .h,.tb .x{display:none;position:absolute;top:-24px;width:24px;height:24px;border-radius:50%;background:#2b5b84;color:#fff;font:700 14px/24px Arial,sans-serif;text-align:center;}' +
+      '.tb .h{left:-12px;cursor:move;}.tb .x{right:-12px;background:#d62828;cursor:pointer;}' +
+      '.ink.m-text .tb{outline:1px dashed rgba(43,91,132,.7);}.ink.m-text .tb .h,.ink.m-text .tb .x{display:block;}' +
+      '.spot{position:fixed;inset:0;z-index:1000;display:none;touch-action:none;}.spot.on{display:block;}' +
+      '@media (max-width:640px){.tools button,.tools select,.barbtn{padding:4px 7px;font-size:12px;min-height:32px;}.tools .sep{display:none;}.bar{flex-wrap:wrap;}.bar h1{font-size:15px;}}' +
       '.book{position:relative;height:100%;perspective:2200px;perspective-origin:50% 40%;}' +
       '.book.single{width:min(92vw,820px);}' +
       '.book.spread{width:min(94vw,1000px);height:min(100%,calc(min(94vw,1000px) * .7));}' +
@@ -620,15 +928,36 @@
       '.face.back .shade{background:linear-gradient(270deg,rgba(0,0,0,.4),rgba(0,0,0,0) 65%);}' +
       '.leaf.turning .shade{animation:shade .9s ease;}' +
       '@keyframes shade{0%{opacity:0}50%{opacity:1}100%{opacity:0}}' +
-      '.controls{display:flex;align-items:center;justify-content:center;gap:16px;padding:10px;}' +
+      '.controls{display:flex;align-items:center;justify-content:center;gap:16px;padding:10px;position:relative;z-index:1001;}' +
       '.controls button{min-width:56px;min-height:44px;border:0;border-radius:12px;background:#f5a623;color:#2a1d00;font-size:20px;font-weight:700;cursor:pointer;}' +
       '.controls button:disabled{opacity:.4;cursor:default;}' +
       '.empty{text-align:center;padding:40px;}' +
       '</style></head><body>' +
       '<div class="bar">' + (showLogo ? '<img class="logo" alt="Story Learning Lab" src="' + LOGO_SRC + '">' : '') +
-      '<h1>' + esc(title) + '</h1><span class="count" id="count"></span></div>' +
+      '<h1>' + esc(title) + '</h1><span class="count" id="count"></span>' +
+      (list.length ? '<select id="goto" class="barbtn" aria-label="Go to page"></select><button type="button" id="fs" class="barbtn">Full screen</button>' : '') +
+      '</div>' +
       (list.length
-        ? '<div class="stage"><div class="book ' + (spread ? 'spread' : 'single') + '" id="book">' + leaves + '</div></div>' +
+        ? '<div class="tools" id="tools" role="toolbar" aria-label="Classroom tools">' +
+            '<button type="button" data-tool="turn">Turn pages</button>' +
+            '<button type="button" data-tool="pen">Pen</button>' +
+            '<button type="button" data-tool="hl">Highlight</button>' +
+            '<button type="button" data-tool="text">Text</button>' +
+            '<button type="button" data-tool="erase">Eraser</button>' +
+            '<span class="sep"></span>' +
+            '<button type="button" class="sw" data-color="#1b1b1b" style="background:#1b1b1b" aria-label="Black" aria-pressed="true"></button>' +
+            '<button type="button" class="sw" data-color="#1e5bd8" style="background:#1e5bd8" aria-label="Blue" aria-pressed="false"></button>' +
+            '<button type="button" class="sw" data-color="#d62828" style="background:#d62828" aria-label="Red" aria-pressed="false"></button>' +
+            '<button type="button" class="sw" data-color="#f7f3e8" style="background:#f7f3e8;border-color:#9aa6b2" aria-label="Off-white" aria-pressed="false"></button>' +
+            '<button type="button" id="size">Size: M</button>' +
+            '<button type="button" id="undo">Undo</button>' +
+            '<button type="button" id="clear">Clear</button>' +
+            '<span class="sep"></span>' +
+            '<button type="button" data-tool="spot">Spotlight</button>' +
+            '<button type="button" data-tool="zoom">Zoom</button>' +
+          '</div>' +
+          '<div class="stage"><div class="zoomer" id="zoomer"><div class="book ' + (spread ? 'spread' : 'single') + '" id="book">' + leaves + '</div></div></div>' +
+          '<div class="spot" id="spot"></div>' +
           (snd ? '<audio id="turnsnd" preload="auto" src="' + snd.dataUrl + '"></audio>' : '') +
           '<div class="controls"><button type="button" id="prev" aria-label="Previous page">&#8249;</button>' +
           '<button type="button" id="next" aria-label="Next page">&#8250;</button>' +
@@ -658,7 +987,7 @@
     renderPreview();
   }
 
-  /* ---------- Default SIE cover (page 1). Uploaded pages start at page 2. ---------- */
+  /* ---------- Default cover (page 1). Uploaded pages start at page 2. ---------- */
   var coverCache = { key: null, url: null };
 
   function wrapText(g, text, maxW) {
