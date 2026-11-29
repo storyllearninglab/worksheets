@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+# The .txt files are plain-text copies of the tools' code, not pages for people
+Disallow: /*.txt$
+
+Sitemap: https://teachertools.storylearninglab.com/sitemap.xml
