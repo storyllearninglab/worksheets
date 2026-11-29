@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PDF Page Picker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&family=Inter:wght@400;500;600&display=swap">
+<style>
+  /* Layout: sticky action bar on top, then one section of page thumbnails per PDF */
+  :root {
+    --ink: #1f3a52; --navy: #2b5b84; --navy-soft: #e8f1f8; --amber: #f5a623; --amber-soft: #fff4e0;
+    --paper: #f6f8fb; --card: #ffffff; --line: #dbe3ec; --muted: #5d6f80; --bad: #b42318;
+    --display: 'Nunito', system-ui, sans-serif; --body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 var(--body); }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 0 16px 60px; }
+  header { padding: 22px 0 10px; }
+  h1 { font: 800 1.6rem/1.2 var(--display); color: var(--navy); margin: 0; }
+  .sub { color: var(--muted); margin: 4px 0 0; }
+  button { font: 600 .9rem var(--body); border-radius: 10px; padding: 9px 14px; cursor: pointer; border: 1px solid var(--navy); background: #fff; color: var(--navy); }
+  button.primary { background: var(--navy); color: #fff; }
+  button:disabled { opacity: .45; cursor: default; }
+  button:focus-visible, input:focus-visible, label.drop:focus-within { outline: 3px solid var(--amber); outline-offset: 2px; }
+  input[type=text] { font: 400 .95rem var(--body); border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; min-width: 0; }
+
+  .drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border: 2px dashed #a9bfd4; border-radius: 16px; background: var(--card); padding: 26px 16px; text-align: center; cursor: pointer; margin: 10px 0 14px; }
+  .drop.over { border-color: var(--navy); background: var(--navy-soft); }
+  .drop strong { font: 800 1.1rem var(--display); }
+  .drop span { color: var(--muted); font-size: .9rem; }
+  .drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+
+  .bar { position: sticky; top: 0; z-index: 5; background: var(--paper); padding: 10px 0; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .count { font-weight: 700; margin-right: auto; }
+  .find { display: flex; gap: 8px; flex: 1 1 320px; }
+  .find input { flex: 1; }
+  .opt { display: flex; align-items: center; gap: 6px; font-size: .9rem; color: var(--muted); }
+  .msg { font-size: .88rem; color: var(--muted); min-height: 1.2em; }
+  .msg.err { color: var(--bad); }
+
+  .file { margin-top: 18px; }
+  .file-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; justify-content: space-between; }
+  .file-head h2 { font: 800 1.05rem var(--display); margin: 0; word-break: break-word; }
+  .file-head .acts { display: flex; gap: 6px; }
+  .file-head button { padding: 5px 10px; font-size: .82rem; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; margin-top: 10px; }
+  .pg { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 2px solid var(--line); border-radius: 12px; background: var(--card); text-align: left; color: var(--ink); font-weight: 400; }
+  .pg canvas { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 4px; background: #fff; aspect-ratio: 0.77; }
+  .pg .lab { font-size: .78rem; line-height: 1.3; }
+  .pg .lab b { display: block; font-size: .85rem; }
+  .pg.on { border-color: var(--navy); background: var(--navy-soft); }
+  .pg .num { position: absolute; top: 4px; right: 4px; min-width: 28px; height: 28px; border-radius: 14px; background: var(--amber); color: #3b2600; font: 800 .9rem/28px var(--display); text-align: center; padding: 0 6px; display: none; }
+  .pg.on .num { display: block; }
+  .empty { color: var(--muted); text-align: center; padding: 20px; }
+  .note { margin-top: 26px; color: var(--muted); font-size: .85rem; }
+  @media (max-width: 520px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>PDF Page Picker</h1>
+    <p class="sub">Choose pages from one or more PDFs, then print them together or save them as single pages.</p>
+  </header>
+
+  <label class="drop" id="drop">
+    <strong>Add PDFs</strong>
+    <span>Tap to choose files, or drag them here. You can add more at any time.</span>
+    <input type="file" id="files" accept="application/pdf,.pdf" multiple>
+  </label>
+
+  <div class="bar">
+    <div class="row">
+      <span class="count" id="count">No pages chosen</span>
+      <button type="button" id="selAll" disabled>Select all</button>
+      <button type="button" id="clear" disabled>Clear</button>
+    </div>
+    <div class="row">
+      <div class="find">
+        <input type="text" id="pages" placeholder="Book pages, e.g. 28, 31, 35-36" aria-label="Book pages to select">
+        <button type="button" id="pick" disabled>Select pages</button>
+      </div>
+      <label class="opt"><input type="checkbox" id="clickOrder"> Keep the order I tapped</label>
+      <label class="opt"><input type="checkbox" id="twoUp"> 2 pages per sheet</label>
+    </div>
+    <div class="row">
+      <button type="button" class="primary" id="print" disabled>Open to print</button>
+      <button type="button" id="save" disabled>Download PDF</button>
+      <button type="button" id="zip" disabled>Download as single pages (.zip)</button>
+    </div>
+    <div class="msg" id="msg" role="status"></div>
+  </div>
+
+  <div id="list"><p class="empty">Add a PDF to see its pages here.</p></div>
+  <p class="note">Your PDFs stay on this device: nothing is uploaded. Book page numbers and module/week are read from the page footers of Into Reading books when they are there.</p>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script type="module">
+  import * as pdfjsLib from 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs';
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs';
+
+  var files = [];      // { name, bytes, pages: [{ index, label, short, bookPage, el }] }
+  var chosen = [];     // [{ f, p }] in tap order
+  var $ = function (id) { return document.getElementById(id); };
+
+  function msg(t, err) { var m = $('msg'); m.textContent = t || ''; m.className = 'msg' + (err ? ' err' : ''); }
+  function key(f, p) { return f + ':' + p; }
+  function isChosen(f, p) { return chosen.some(function (c) { return c.f === f && c.p === p; }); }
+
+  function ordered() {
+    if ($('clickOrder').checked) return chosen.slice();
+    return chosen.slice().sort(function (a, b) { return a.f - b.f || a.p - b.p; });
+  }
+
+  function refresh() {
+    var list = ordered(), pos = {};
+    list.forEach(function (c, i) { pos[key(c.f, c.p)] = i + 1; });
+    files.forEach(function (file, f) {
+      file.pages.forEach(function (pg, p) {
+        var n = pos[key(f, p)];
+        pg.el.classList.toggle('on', !!n);
+        pg.el.setAttribute('aria-pressed', n ? 'true' : 'false');
+        pg.el.querySelector('.num').textContent = n || '';
+      });
+    });
+    var total = files.reduce(function (s, x) { return s + x.pages.length; }, 0);
+    $('count').textContent = chosen.length ? chosen.length + ' page' + (chosen.length === 1 ? '' : 's') + ' chosen' : 'No pages chosen';
+    ['print', 'save', 'zip', 'clear'].forEach(function (id) { $(id).disabled = !chosen.length; });
+    $('selAll').disabled = !total;
+    $('pick').disabled = !total;
+  }
+
+  function toggle(f, p) {
+    var i = chosen.findIndex(function (c) { return c.f === f && c.p === p; });
+    if (i >= 0) chosen.splice(i, 1); else chosen.push({ f: f, p: p });
+    refresh();
+  }
+
+  // Into Reading footers hold "Grade 3", the book page number and "Module 2 • Week 1"
+  function readLabel(text, n, items) {
+    var flat = text.replace(/\s+/g, ' ');
+    var g = /Grade (\d+)/.exec(flat), m = /Module (\d+)\s*\S?\s*Week (\d+)/.exec(flat);
+    var lines = text.split('\n').map(function (s) { return s.trim(); }).filter(function (s) { return s && s !== 'Name' && s.indexOf('©') < 0 && !/^Grade \d/.test(s); });
+    var first = (lines[0] || '').replace(/^Name\s+/, '').slice(0, 40);
+    var bookPage = null, lowest = Infinity;
+    (items || []).forEach(function (it) {
+      var y = it.transform ? it.transform[5] : Infinity;
+      if (/^\d{1,3}$/.test(String(it.str).trim()) && y < lowest && y < 120) { lowest = y; bookPage = +String(it.str).trim(); }
+    });
+    if (g && m && bookPage !== null) {
+      return { bookPage: bookPage, label: 'p. ' + bookPage + ' · M' + m[1] + ' W' + m[2], short: 'G' + g[1] + ' M' + m[1] + ' W' + m[2] + ' p' + bookPage, skill: first };
+    }
+    return { bookPage: null, label: 'Page ' + n, short: 'page ' + n, skill: first };
+  }
+
+  async function addFile(file) {
+    var bytes = new Uint8Array(await file.arrayBuffer());
+    var doc = await pdfjsLib.getDocument({ data: bytes.slice() }).promise;
+    var f = files.length;
+    var entry = { name: file.name.replace(/\.pdf$/i, ''), bytes: bytes, pages: [] };
+    files.push(entry);
+    if (f === 0) $('list').textContent = '';
+
+    var sec = document.createElement('section'); sec.className = 'file';
+    var head = document.createElement('div'); head.className = 'file-head';
+    var h2 = document.createElement('h2'); h2.textContent = entry.name + ' (' + doc.numPages + ' pages)';
+    var acts = document.createElement('div'); acts.className = 'acts';
+    var all = document.createElement('button'); all.type = 'button'; all.textContent = 'Select this file';
+    all.addEventListener('click', function () { entry.pages.forEach(function (_, p) { if (!isChosen(f, p)) chosen.push({ f: f, p: p }); }); refresh(); });
+    var none = document.createElement('button'); none.type = 'button'; none.textContent = 'Clear this file';
+    none.addEventListener('click', function () { chosen = chosen.filter(function (c) { return c.f !== f; }); refresh(); });
+    acts.append(all, none); head.append(h2, acts);
+    var grid = document.createElement('div'); grid.className = 'grid';
+    sec.append(head, grid); $('list').appendChild(sec);
+
+    for (var n = 1; n <= doc.numPages; n++) {
+      var page = await doc.getPage(n);
+      var tc = await page.getTextContent();
+      var text = tc.items.map(function (it) { return it.str + (it.hasEOL ? '\n' : ' '); }).join('');
+      var info = readLabel(text, n, tc.items);
+      var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'pg';
+      var canvas = document.createElement('canvas');
+      var lab = document.createElement('div'); lab.className = 'lab';
+      var b = document.createElement('b'); b.textContent = info.label;
+      lab.append(b, document.createTextNode(info.skill));
+      var num = document.createElement('span'); num.className = 'num';
+      btn.append(num, canvas, lab);
+      btn.setAttribute('aria-label', entry.name + ', ' + info.label + (info.skill ? ', ' + info.skill : ''));
+      (function (fi, pi) { btn.addEventListener('click', function () { toggle(fi, pi); }); })(f, n - 1);
+      grid.appendChild(btn);
+      entry.pages.push({ label: info.label, short: info.short, skill: info.skill, bookPage: info.bookPage, el: btn });
+
+      var vp1 = page.getViewport({ scale: 1 });
+      var vp = page.getViewport({ scale: 260 / vp1.width });
+      canvas.width = Math.round(vp.width); canvas.height = Math.round(vp.height);
+      await page.render({ canvasContext: canvas.getContext('2d'), canvas: canvas, viewport: vp }).promise;
+      refresh();
+    }
+  }
+
+  async function addFiles(list) {
+    var pdfs = Array.prototype.filter.call(list, function (x) { return /\.pdf$/i.test(x.name) || x.type === 'application/pdf'; });
+    if (!pdfs.length) { msg('Choose PDF files.', true); return; }
+    for (var i = 0; i < pdfs.length; i++) {
+      msg('Opening ' + pdfs[i].name + '…');
+      try { await addFile(pdfs[i]); } catch (e) { msg('Could not open ' + pdfs[i].name + '. It may be damaged or password-protected.', true); return; }
+    }
+    msg('');
+  }
+
+  async function buildPdf(list) {
+    var PDFLib = window.PDFLib, out = await PDFLib.PDFDocument.create();
+    var cache = {};
+    async function srcDoc(f) { return cache[f] || (cache[f] = await PDFLib.PDFDocument.load(files[f].bytes, { ignoreEncryption: true })); }
+    if (!$('twoUp').checked) {
+      for (var i = 0; i < list.length; i++) {
+        var copied = await out.copyPages(await srcDoc(list[i].f), [list[i].p]);
+        out.addPage(copied[0]);
+      }
+    } else {
+      var W = 842, H = 595, gap = 18;   // A4 landscape, two pages side by side
+      for (var j = 0; j < list.length; j += 2) {
+        var sheet = out.addPage([W, H]);
+        for (var k = 0; k < 2 && j + k < list.length; k++) {
+          var c = list[j + k], src = await srcDoc(c.f);
+          var emb = await out.embedPage(src.getPage(c.p));
+          var boxW = (W - gap * 3) / 2, boxH = H - gap * 2;
+          var s = Math.min(boxW / emb.width, boxH / emb.height);
+          var w = emb.width * s, h = emb.height * s;
+          sheet.drawPage(emb, { x: gap + k * (boxW + gap) + (boxW - w) / 2, y: (H - h) / 2, width: w, height: h });
+        }
+      }
+    }
+    return out.save();
+  }
+
+  function fileName() {
+    var list = ordered(), names = {};
+    list.forEach(function (c) { names[files[c.f].name] = true; });
+    var base = Object.keys(names).length === 1 ? Object.keys(names)[0] : 'Selected pages';
+    return base + ' (' + list.length + ' pages).pdf';
+  }
+
+  function download(blob, name) {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000);
+  }
+
+  $('files').addEventListener('change', function (e) { addFiles(e.target.files); e.target.value = ''; });
+  var drop = $('drop');
+  ['dragenter', 'dragover'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add('over'); }); });
+  ['dragleave', 'drop'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove('over'); }); });
+  drop.addEventListener('drop', function (e) { addFiles(e.dataTransfer.files); });
+
+  $('selAll').addEventListener('click', function () {
+    files.forEach(function (file, f) { file.pages.forEach(function (_, p) { if (!isChosen(f, p)) chosen.push({ f: f, p: p }); }); });
+    refresh();
+  });
+  $('clear').addEventListener('click', function () { chosen = []; refresh(); msg(''); });
+  $('clickOrder').addEventListener('change', refresh);
+
+  $('pick').addEventListener('click', function () {
+    var want = {}, any = false;
+    $('pages').value.split(/[,\s]+/).forEach(function (part) {
+      var m = /^(\d+)(?:-(\d+))?$/.exec(part.trim());
+      if (!m) return;
+      var a = +m[1], b = m[2] ? +m[2] : a;
+      for (var x = Math.min(a, b); x <= Math.max(a, b); x++) { want[x] = true; any = true; }
+    });
+    if (!any) { msg('Type page numbers like 28, 31, 35-36.', true); return; }
+    var found = 0;
+    files.forEach(function (file, f) {
+      file.pages.forEach(function (pg, p) {
+        if (pg.bookPage !== null && want[pg.bookPage] && !isChosen(f, p)) { chosen.push({ f: f, p: p }); found++; }
+      });
+    });
+    refresh();
+    msg(found ? 'Selected ' + found + ' page' + (found === 1 ? '' : 's') + '.' : 'No pages with those book page numbers. Tap the pages instead.', !found);
+  });
+
+  $('print').addEventListener('click', async function () {
+    var win = window.open('', '_blank');   // open now so the browser does not block it
+    msg('Making the PDF…');
+    try {
+      var bytes = await buildPdf(ordered());
+      var url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+      if (win) { win.location.href = url; msg('Opened in a new tab. Use Print or Share there.'); }
+      else { download(new Blob([bytes], { type: 'application/pdf' }), fileName()); msg('Your browser blocked the new tab, so the PDF was downloaded instead.'); }
+    } catch (e) { if (win) win.close(); msg('Could not make the PDF: ' + e.message, true); }
+  });
+
+  $('save').addEventListener('click', async function () {
+    msg('Making the PDF…');
+    try { download(new Blob([await buildPdf(ordered())], { type: 'application/pdf' }), fileName()); msg('Downloaded ' + fileName() + '.'); }
+    catch (e) { msg('Could not make the PDF: ' + e.message, true); }
+  });
+
+  $('zip').addEventListener('click', async function () {
+    msg('Making single-page files…');
+    try {
+      var PDFLib = window.PDFLib, zip = new JSZip(), used = {}, list = ordered();
+      for (var i = 0; i < list.length; i++) {
+        var c = list[i], file = files[c.f], pg = file.pages[c.p];
+        var src = await PDFLib.PDFDocument.load(file.bytes, { ignoreEncryption: true });
+        var one = await PDFLib.PDFDocument.create();
+        one.addPage((await one.copyPages(src, [c.p]))[0]);
+        var name = (pg.bookPage !== null ? pg.short + (pg.skill ? ' ' + pg.skill : '') : file.name + ' ' + pg.short).replace(/[\\/:*?"<>|]/g, '').trim();
+        if (used[name]) name += ' (' + (++used[name]) + ')'; else used[name] = 1;
+        zip.file(name + '.pdf', await one.save());
+      }
+      download(await zip.generateAsync({ type: 'blob' }), 'Single pages (' + list.length + ').zip');
+      msg('Downloaded ' + list.length + ' single-page files.');
+    } catch (e) { msg('Could not make the files: ' + e.message, true); }
+  });
+
+  window.__picker = { files: files, chosen: function () { return chosen; }, buildPdf: buildPdf, ordered: ordered };
+  refresh();
+</script>
+</body>
+</html>
