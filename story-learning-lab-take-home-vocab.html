@@ -97,7 +97,7 @@
    Selectors depend only on .sll-sheet / .ps-* because html2pdf clones the sheet. */
 .sll-sheet {
   padding: 36px 56px 26px;
-  display: flex; flex-direction: column; justify-content: space-between;
+  display: flex; flex-direction: column; justify-content: flex-start; gap: 12px;
   background: #fff; color: #111; overflow: hidden;
   font-family: 'Calibri', 'Carlito', 'Arial', sans-serif;
   line-height: 1.25; letter-spacing: normal; text-transform: none; text-align: left;
@@ -109,17 +109,18 @@
 .sll-sheet .ps-logo { display: block; height: 52px; width: auto; margin-bottom: 6px; }
 .sll-sheet .ps-title { text-align: center; font-family: 'Arial', 'Liberation Sans', sans-serif; font-size: 25px; font-weight: 700; line-height: 1.15; color: #2b5b84; }
 .sll-sheet .ps-sub { margin-top: 4px; font-size: 15px; color: #555; text-align: center; }
-.sll-sheet .ps-top { display: flex; justify-content: space-between; align-items: flex-end; gap: 30px; width: 100%; margin-top: 14px; }
+.sll-sheet .ps-top { display: flex; justify-content: space-between; align-items: flex-end; gap: 30px; width: 100%; margin-top: 12px; padding-bottom: 2px; }
 .sll-sheet .ps-field { display: flex; align-items: flex-end; gap: 8px; font-family: 'Arial', 'Liberation Sans', sans-serif; font-size: 16px; font-weight: 700; }
 .sll-sheet .ps-field span { display: inline-block; width: 230px; height: 18px; border-bottom: 2px solid #111; }
 
-.sll-sheet .ps-body { display: flex; flex-direction: column; gap: 20px; }
-.sll-sheet .ps-h { margin: 0 0 8px; padding-bottom: 4px; border-bottom: 2px solid #2b5b84; font-size: 17px; font-weight: 700; color: #2b5b84; }
+.sll-sheet .ps-body { display: flex; flex-direction: column; gap: 16px; margin-top: 4px; }
+.sll-sheet .ps-h { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; padding-bottom: 5px; border-bottom: 2px solid #2b5b84; font-size: 17px; font-weight: 700; color: #2b5b84; }
+.sll-sheet .ps-n { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: #2b5b84; color: #fff; font-size: 13px; font-weight: 700; flex: none; }
 
 /* 1. Word list: two columns of word and meaning */
-.sll-sheet .ps-list { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 26px; font-size: var(--fs, 17px); line-height: 1.3; }
+.sll-sheet .ps-list { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 28px; font-size: var(--fs, 17px); line-height: 1.3; background: #f3f7fb; border: 1px solid #dce6ef; border-radius: 8px; padding: 10px 14px; }
 .sll-sheet .ps-list.ps-three { grid-template-columns: 1fr 1fr 1fr; }
-.sll-sheet .ps-item { display: flex; gap: 6px; align-items: baseline; }
+.sll-sheet .ps-item { display: flex; gap: 6px; align-items: baseline; break-inside: avoid; }
 .sll-sheet .ps-item b { flex: none; color: #1f4666; }
 .sll-sheet .ps-item .ps-def { color: #333; }
 .sll-sheet .ps-item .ps-dash { color: #888; }
@@ -133,7 +134,10 @@
 .sll-sheet .ps-ln.ps-dot { border-bottom: 1.5px dotted #b4bfca; }
 .sll-sheet .ps-trace { display: flex; align-items: flex-end; padding-left: 4px; border-bottom: 1.5px dotted #9aa8b5; font-size: var(--mfs, 16px); color: #aeb7c1; letter-spacing: .08em; line-height: 1; }
 
-.sll-sheet .ps-sign { display: flex; align-items: flex-end; gap: 8px; font-size: 15px; font-weight: 700; margin-top: 4px; }
+/* 3. Sentences: one word under the other, with full-width lines */
+.sll-sheet .ps-sent { display: flex; flex-direction: column; gap: var(--gap, 8px); }
+.sll-sheet .ps-sent .ps-plabel { margin-bottom: 2px; }
+.sll-sheet .ps-sign { display: flex; align-items: flex-end; gap: 8px; font-size: 15px; font-weight: 700; margin-top: auto; }
 .sll-sheet .ps-sign span { flex: 1; height: 18px; border-bottom: 2px solid #111; }
 
 .sll-sheet .ps-foot { text-align: center; font-size: 12.5px; color: #555; }
@@ -345,7 +349,7 @@
       return '<div class="ps-item"><b>' + esc(e.word) + '</b>' +
         (settings.def && e.def ? '<span class="ps-dash">&ndash;</span><span class="ps-def">' + esc(e.def) + '</span>' : '') + '</div>';
     }).join('');
-    var part1 = '<div class="ps-sec"><div class="ps-h">1. Words and meanings</div><div class="ps-list' + (many ? ' ps-three' : '') + '">' + listItems + '</div></div>';
+    var part1 = '<div class="ps-sec"><div class="ps-h"><span class="ps-n">1</span>Words and meanings</div><div class="ps-list' + (many ? ' ps-three' : '') + '">' + listItems + '</div></div>';
 
     var rest = function (n) { var s = ''; for (var k = 0; k < n; k++) s += '<div class="ps-ln' + (settings.model && k === 0 ? ' ps-dot' : '') + '"></div>'; return s; };
     var prac = words.map(function (e) {
@@ -354,14 +358,14 @@
       }
       return '<div class="ps-prow"><div class="ps-plabel">' + esc(e.word) + '</div>' + rest(settings.lines) + '</div>';
     }).join('');
-    var part2 = '<div class="ps-sec"><div class="ps-h">2. Practise writing each word</div><div class="ps-grid2' + (many ? ' ps-three' : '') + '">' + prac + '</div></div>';
+    var part2 = '<div class="ps-sec"><div class="ps-h"><span class="ps-n">2</span>Practise writing each word</div><div class="ps-grid2' + (many ? ' ps-three' : '') + '">' + prac + '</div></div>';
 
     var part3 = '';
     if (settings.sent) {
       var sent = pickWords.map(function (e) {
         return '<div class="ps-prow"><div class="ps-plabel">' + esc(e.word) + '</div><div class="ps-ln"></div><div class="ps-ln"></div></div>';
       }).join('');
-      part3 = '<div class="ps-sec"><div class="ps-h">3. Write a sentence with each of these words</div><div class="ps-grid2">' + sent + '</div></div>';
+      part3 = '<div class="ps-sec"><div class="ps-h"><span class="ps-n">3</span>Write a sentence with each of these words</div><div class="ps-sent">' + sent + '</div></div>';
     }
 
     var sign = settings.sign ? '<div class="ps-sign">Parent or guardian signature:<span></span></div>' : '';
