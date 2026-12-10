@@ -350,6 +350,28 @@ button, select, input, textarea { font: inherit; }
 .mini .vw-pick { border: 1px solid #c5d3df; background: #fff; color: var(--blue); border-radius: 9px; padding: 5px 9px; font-size: .8rem; font-weight: 700; cursor: pointer; }
 .vw-page { font-size: .8rem; font-weight: 800; color: var(--blue); align-self: center; min-width: 54px; text-align: center; }
 
+/* Drawing on books, PDFs and pictures */
+.vw-wrap { flex: 1; min-height: 0; position: relative; display: flex; }
+.ink { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+.vw .ink canvas, .ink canvas { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; }
+.ink.on canvas { pointer-events: auto; touch-action: none; cursor: crosshair; }
+.ink.on.erase canvas { cursor: cell; }
+.inkbar { position: absolute; display: flex; align-items: center; gap: 3px; background: #fff; border-radius: 16px; padding: 5px 6px; box-shadow: 0 6px 22px rgba(20,35,60,.22), 0 0 0 1px rgba(20,35,60,.06); pointer-events: auto; z-index: 3; max-width: calc(100% - 12px); overflow-x: auto; scrollbar-width: none; }
+.inkbar[hidden] { display: none; }
+.inkbar button { flex: none; width: 36px; height: 36px; border: 0; border-radius: 11px; background: transparent; display: grid; place-items: center; cursor: pointer; padding: 0; color: #23324a; }
+.inkbar button:hover { background: #f1f4f9; }
+.inkbar button.on { background: #e6eaff; box-shadow: inset 0 0 0 2px #5c6ef0; }
+.inkbar svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.inkbar .dot { width: 20px; height: 20px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 2px rgba(0,0,0,.12); }
+.inkbar .sz i { display: block; border-radius: 50%; background: #23324a; }
+.inkbar .sep { flex: none; width: 1px; height: 24px; background: #e1e6ee; margin: 0 3px; }
+.inkbar .igrip { width: 18px; cursor: grab; color: #9aa6b8; touch-action: none; }
+.inkbar .done { width: auto; padding: 0 12px; background: #364fc7; color: #fff; font-weight: 800; font-size: .82rem; }
+.inkbar .done:hover { background: #2b3fa3; }
+.inkbar .warn { color: #c92a2a; }
+#stage:has(.ink.on) #wbar { display: none !important; }
+.mini button[data-a=ink].on { background: #364fc7; color: #fff; border-color: #364fc7; }
+
 /* Class lists */
 #classPop { position: absolute; bottom: 70px; right: 12px; width: 330px; max-width: calc(100vw - 24px); max-height: calc(100% - 90px); overflow: auto; background: #fff; border-radius: 16px; box-shadow: 0 12px 36px rgba(0,0,0,.22); padding: 16px; z-index: 6; font-size: .9rem; }
 #classPop[hidden] { display: none; }
@@ -2208,32 +2230,177 @@ button, select, input, textarea { font: inherit; }
     var area = el('div', 'vw');
     var mini = el('div', 'mini');
     mini.innerHTML = '<label class="vw-pick">📂 Open<input type="file" accept=".html,.htm,.pdf,image/*,application/pdf,text/html" hidden></label>' +
-      '<span class="vw-name"></span><button data-a="prev" hidden>◀</button><span class="vw-page" hidden></span><button data-a="next" hidden>▶</button>' +
+      '<span class="vw-name"></span><button data-a="prev" hidden>◀</button><span class="vw-page" hidden></span><button data-a="next" hidden>▶</button><button data-a="ink" hidden>✏️ Draw</button>' +
       '<button data-a="focus" class="go">' + (wd.prev ? '⤡ Back' : '⤢ Focus') + '</button><button data-a="close" hidden>Close file</button>';
-    body.appendChild(area); body.appendChild(mini);
+    var wrap = el('div', 'vw-wrap'); wrap.appendChild(area);
+    body.appendChild(wrap); body.appendChild(mini);
     var fileIn = mini.querySelector('input'), nameEl = mini.querySelector('.vw-name'), pageEl = mini.querySelector('.vw-page');
     var prevB = mini.querySelector('[data-a=prev]'), nextB = mini.querySelector('[data-a=next]'), closeB = mini.querySelector('[data-a=close]');
     var url = null, pdf = null, page = D.page || 1, rendering = false, ro = null, renderT = null;
+
+    // ---- drawing layer: a floating pen toolbar over the book, PDF or picture ----
+    var kind = '', inkBtn = mini.querySelector('[data-a=ink]'), inkOn = false, inkTool = 'pen', inkHist = [];
+    if (!D.ink || typeof D.ink !== 'object') D.ink = {};
+    var INK_COLS = ['#1b1b1b', '#e03131', '#1c7ed6', '#2f9e44', '#f08c00', '#ae3ec9'], HL_COLS = ['#ffe066', '#8ce99a', '#74c0fc', '#faa2c1'];
+    var inkCol = D.inkC || '#e03131', hlCol = D.inkH || '#ffe066', inkSz = D.inkS || 6;
+    var ink = el('div', 'ink'), icv = el('canvas'), ictx = icv.getContext('2d'), bar = el('div', 'inkbar'); bar.hidden = true;
+    ink.appendChild(icv); wrap.appendChild(ink); wrap.appendChild(bar);
+    var SV = function (d) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + d + '</svg>'; };
+    var I = {
+      grip: SV('<circle cx="9" cy="6" r="1.2" fill="currentColor"/><circle cx="15" cy="6" r="1.2" fill="currentColor"/><circle cx="9" cy="12" r="1.2" fill="currentColor"/><circle cx="15" cy="12" r="1.2" fill="currentColor"/><circle cx="9" cy="18" r="1.2" fill="currentColor"/><circle cx="15" cy="18" r="1.2" fill="currentColor"/>'),
+      pen: SV('<path d="M15 4.5l4.5 4.5L9 19.5l-5 1 1-5z"/><path d="M13 6.5l4.5 4.5"/>'),
+      hl: SV('<path d="M9 14l-2 5h5l1.5-3z" fill="#ffe066"/><path d="M9 14l7.5-9.5 3 2.5-6.5 9zM7 19l5 0M4 21h16"/>'),
+      erase: SV('<path d="M9 20l-5-5 10-10 6 6-9 9z"/><path d="M8.5 10.5l6 6M9 20h11"/>'),
+      undo: SV('<path d="M9 7L5 11l4 4"/><path d="M5 11h9a5 5 0 010 10h-3"/>'),
+      clear: SV('<path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13"/>')
+    };
+    function drawBar() {
+      var cols = inkTool === 'hl' ? HL_COLS : INK_COLS, cur = inkTool === 'hl' ? hlCol : inkCol;
+      bar.innerHTML = '<button class="igrip" title="Move the pen toolbar" data-i="grip">' + I.grip + '</button>' +
+        '<button data-i="pen" title="Pen">' + I.pen + '</button><button data-i="hl" title="Highlighter">' + I.hl + '</button><button data-i="erase" title="Eraser: tap a line to remove it">' + I.erase + '</button><span class="sep"></span>' +
+        (inkTool === 'erase' ? '' : cols.map(function (c) { return '<button data-col="' + c + '" title="Colour"' + (c === cur ? ' class="on"' : '') + '><span class="dot" style="--c:' + c + '"></span></button>'; }).join('') + '<span class="sep"></span>' +
+        [[4, 6], [8, 10], [14, 15]].map(function (s) { return '<button class="sz' + (inkSz === s[0] ? ' on' : '') + '" data-sz="' + s[0] + '" title="Size"><i style="width:' + s[1] + 'px;height:' + s[1] + 'px"></i></button>'; }).join('') + '<span class="sep"></span>') +
+        '<button data-i="undo" title="Undo">' + I.undo + '</button><button data-i="clear" title="Clear this page">' + I.clear + '</button><button class="done" data-i="done">Done</button>';
+      ['pen', 'hl', 'erase'].forEach(function (k) { bar.querySelector('[data-i=' + k + ']').classList.toggle('on', inkTool === k); });
+      ink.classList.toggle('erase', inkTool === 'erase');
+      placeBar();
+    }
+    function placeBar() {
+      if (bar.hidden) return;
+      var W = wrap.clientWidth, H = wrap.clientHeight, bw = bar.offsetWidth, bh = bar.offsetHeight, p = D.inkPos || [0.5, 0];
+      bar.style.left = Math.max(6, Math.min(W - bw - 6, p[0] * W - bw / 2)) + 'px';
+      bar.style.top = Math.max(6, Math.min(H - bh - 6, p[1] * H + 8)) + 'px';
+    }
+    function inkMode(on) {
+      inkOn = !!on && !!kind; ink.classList.toggle('on', inkOn); bar.hidden = !inkOn; inkBtn.classList.toggle('on', inkOn);
+      inkBtn.textContent = inkOn ? '✏️ Drawing' : '✏️ Draw';
+      if (inkOn) drawBar();
+    }
+    function inkKey() { return kind === 'pdf' ? 'p' + page : kind; }
+    function strokes() { var k = inkKey(); return D.ink[k] || (D.ink[k] = []); }
+    function target() {   // where the page actually sits inside the widget
+      var r = wrap.getBoundingClientRect(), c = kind === 'pdf' && area.querySelector('canvas'), im = kind === 'img' && area.querySelector('img');
+      if (c) { var q = c.getBoundingClientRect(); return { x: q.left - r.left, y: q.top - r.top, w: q.width || 1, h: q.height || 1 }; }
+      if (im && im.naturalWidth) { var a = im.naturalWidth / im.naturalHeight, w = r.width, h = w / a; if (h > r.height) { h = r.height; w = h * a; } return { x: (r.width - w) / 2, y: (r.height - h) / 2, w: w, h: h }; }
+      return { x: 0, y: 0, w: r.width || 1, h: r.height || 1 };
+    }
+    function paint(s, T) {
+      if (!s.p.length) return;
+      ictx.save(); ictx.lineCap = ictx.lineJoin = 'round';
+      ictx.lineWidth = Math.max(1, s.w * T.w / 1000) * (s.h ? 3.2 : 1);
+      ictx.strokeStyle = s.c; ictx.globalAlpha = s.h ? 0.5 : 1;
+      ictx.beginPath();
+      for (var i = 0; i < s.p.length; i++) { var x = T.x + s.p[i][0] / 1e4 * T.w, y = T.y + s.p[i][1] / 1e4 * T.h; if (i) ictx.lineTo(x, y); else ictx.moveTo(x, y); }
+      if (s.p.length === 1) ictx.lineTo(T.x + s.p[0][0] / 1e4 * T.w + .1, T.y + s.p[0][1] / 1e4 * T.h);
+      ictx.stroke(); ictx.restore();
+    }
+    function inkRedraw() {
+      var r = wrap.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+      var cw = Math.max(1, Math.round(r.width * dpr)), ch = Math.max(1, Math.round(r.height * dpr));
+      if (icv.width !== cw || icv.height !== ch) { icv.width = cw; icv.height = ch; }
+      ictx.setTransform(dpr, 0, 0, dpr, 0, 0); ictx.clearRect(0, 0, r.width, r.height);
+      if (!kind) return;
+      var T = target(), list = D.ink[inkKey()] || [];
+      list.forEach(function (s) { if (!s.h) return; paint(s, T); });   // highlighter underneath
+      list.forEach(function (s) { if (s.h) return; paint(s, T); });
+      if (cur) paint(cur, T);
+      placeBar();
+    }
+    function remember() { inkHist.push([inkKey(), JSON.stringify(strokes())]); if (inkHist.length > 40) inkHist.shift(); }
+    function npos(e) {
+      var r = wrap.getBoundingClientRect(), T = target();
+      return [Math.round((e.clientX - r.left - T.x) / T.w * 1e4), Math.round((e.clientY - r.top - T.y) / T.h * 1e4)];
+    }
+    function eraseAt(e) {
+      var r = wrap.getBoundingClientRect(), T = target(), px = e.clientX - r.left, py = e.clientY - r.top, list = strokes(), hit = false;
+      for (var i = list.length - 1; i >= 0; i--) {
+        var s = list[i], rad = 14 + Math.max(1, s.w * T.w / 1000) * (s.h ? 3.2 : 1) / 2;
+        for (var j = 0; j < s.p.length; j++) {
+          var dx = T.x + s.p[j][0] / 1e4 * T.w - px, dy = T.y + s.p[j][1] / 1e4 * T.h - py;
+          if (dx * dx + dy * dy < rad * rad) { if (!hit) remember(); hit = true; list.splice(i, 1); break; }
+        }
+      }
+      if (hit) inkRedraw();
+      return hit;
+    }
+    var cur = null, erasing = false, erased = false;
+    icv.addEventListener('pointerdown', function (e) {
+      if (!inkOn) return;
+      e.preventDefault(); e.stopPropagation(); icv.setPointerCapture(e.pointerId);
+      if (inkTool === 'erase') { erasing = true; erased = eraseAt(e); return; }
+      cur = { c: inkTool === 'hl' ? hlCol : inkCol, w: inkSz, p: [npos(e)] }; if (inkTool === 'hl') cur.h = 1;
+      inkRedraw();
+    });
+    icv.addEventListener('pointermove', function (e) {
+      if (erasing) { if (eraseAt(e)) erased = true; return; }
+      if (!cur) return;
+      var p = npos(e), l = cur.p[cur.p.length - 1];
+      if (Math.abs(p[0] - l[0]) + Math.abs(p[1] - l[1]) < 25) return;
+      cur.p.push(p); inkRedraw();
+    });
+    function inkEnd() {
+      if (erasing) { erasing = false; if (erased) save(); erased = false; return; }
+      if (!cur) return;
+      remember(); var list = strokes(); list.push(cur); cur = null;
+      if (list.length > 300) list.splice(0, list.length - 300);
+      inkRedraw(); save();
+    }
+    icv.addEventListener('pointerup', inkEnd); icv.addEventListener('pointercancel', inkEnd);
+    bar.addEventListener('pointerdown', function (e) {
+      e.stopPropagation();
+      if (!e.target.closest('[data-i=grip]')) return;
+      e.preventDefault();
+      var g = e.target.closest('[data-i=grip]'); g.setPointerCapture(e.pointerId);
+      var r = wrap.getBoundingClientRect(), ox = e.clientX - bar.offsetLeft, oy = e.clientY - bar.offsetTop;
+      function mv(ev) {
+        var x = ev.clientX - ox, y = ev.clientY - oy;
+        D.inkPos = [Math.max(0, Math.min(1, (x + bar.offsetWidth / 2) / r.width)), Math.max(0, Math.min(1, (y - 8) / r.height))];
+        placeBar();
+      }
+      function up() { g.removeEventListener('pointermove', mv); g.removeEventListener('pointerup', up); g.removeEventListener('pointercancel', up); save(); }
+      g.addEventListener('pointermove', mv); g.addEventListener('pointerup', up); g.addEventListener('pointercancel', up);
+    });
+    bar.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var b = e.target.closest('button'); if (!b) return;
+      var a = b.dataset.i;
+      if (b.dataset.col) { if (inkTool === 'hl') hlCol = D.inkH = b.dataset.col; else inkCol = D.inkC = b.dataset.col; save(); }
+      else if (b.dataset.sz) { inkSz = D.inkS = +b.dataset.sz; if (inkTool === 'erase') inkTool = 'pen'; save(); }
+      else if (a === 'pen' || a === 'hl' || a === 'erase') inkTool = a;
+      else if (a === 'undo') {
+        var h = inkHist.pop(); if (h) { D.ink[h[0]] = JSON.parse(h[1]); inkRedraw(); save(); }
+        return;
+      } else if (a === 'clear') {
+        if (!b.classList.contains('warn')) { b.classList.add('warn'); b.title = 'Tap again to clear this page'; return; }
+        remember(); D.ink[inkKey()] = []; inkRedraw(); save();
+      } else if (a === 'done') { inkMode(false); return; }
+      else return;
+      drawBar();
+    });
+    var inkRO = window.ResizeObserver ? new ResizeObserver(function () { requestAnimationFrame(inkRedraw); }) : null;
+    if (inkRO) inkRO.observe(wrap);
 
     function empty(msg) {
       area.innerHTML = '<label class="vw-empty"><span class="big">📚</span><b>' + (msg ? esc(msg) : 'Open a flipbook, PDF or picture') + '</b>' +
         '<small>Choose a flipbook made with the Flipbook Maker, a PDF, or a picture from this device.</small><input type="file" accept=".html,.htm,.pdf,image/*,application/pdf,text/html" hidden></label>';
       area.querySelector('input').onchange = onFile;
-      nameEl.textContent = ''; [prevB, nextB, pageEl, closeB].forEach(function (x) { x.hidden = true; });
+      nameEl.textContent = ''; [prevB, nextB, pageEl, closeB, inkBtn].forEach(function (x) { x.hidden = true; });
+      kind = ''; inkMode(false); inkRedraw();
     }
     function cleanup() { if (url) URL.revokeObjectURL(url); url = null; pdf = null; if (ro) { ro.disconnect(); ro = null; } }
 
     function show(rec) {
       cleanup();
       var blob = rec.blob, type = rec.type || blob.type || '', name = rec.name || 'file';
-      nameEl.textContent = name; nameEl.title = name; closeB.hidden = false;
-      if (/pdf/i.test(type) || /\.pdf$/i.test(name)) return showPdf(blob);
+      nameEl.textContent = name; nameEl.title = name; closeB.hidden = false; inkBtn.hidden = false;
+      if (/pdf/i.test(type) || /\.pdf$/i.test(name)) { kind = 'pdf'; return showPdf(blob); }
+      kind = /^image\//.test(type) ? 'img' : 'html'; inkRedraw();
       [prevB, nextB, pageEl].forEach(function (x) { x.hidden = true; });
       url = URL.createObjectURL(blob);
       if (!/^image\//.test(type) && rec.text == null && blob.size < 60e6) {
         blob.text().then(function (t) { rec.text = t; show(rec); }); return;
       }
-      if (/^image\//.test(type)) { area.innerHTML = '<img alt="">'; area.querySelector('img').src = url; return; }
+      if (/^image\//.test(type)) { area.innerHTML = '<img alt="">'; var im = area.querySelector('img'); im.onload = inkRedraw; im.src = url; return; }
       // Flipbook or other HTML page, in a sandbox so it can't touch this page.
       // Flipbooks get a small extra script so older two-page books fit the widget instead of being cropped.
       if (/id=["']book["']/.test(rec.text || '')) {
@@ -2271,7 +2438,7 @@ button, select, input, textarea { font: inherit; }
         cv.style.width = Math.floor(vp.width / dpr) + 'px'; cv.style.height = Math.floor(vp.height / dpr) + 'px';
         return p.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
       }).then(function () {
-        rendering = false; pageEl.textContent = page + ' / ' + pdf.numPages;
+        rendering = false; pageEl.textContent = page + ' / ' + pdf.numPages; inkRedraw();
         prevB.disabled = page <= 1; nextB.disabled = page >= pdf.numPages;
       }, function () { rendering = false; });
     }
@@ -2281,7 +2448,7 @@ button, select, input, textarea { font: inherit; }
       var f = e.target.files && e.target.files[0]; if (!f) return;
       e.target.value = '';
       var rec = { name: f.name, type: f.type, blob: f };
-      D.name = f.name; D.page = page = 1; save();
+      D.name = f.name; D.page = page = 1; D.ink = {}; inkHist = []; save();
       show(rec);
       filePut('v-' + wd.id, rec).catch(function () {});
     }
@@ -2291,7 +2458,8 @@ button, select, input, textarea { font: inherit; }
       if (a === 'prev') go(-1);
       if (a === 'next') go(1);
       if (a === 'focus') toggleFocus(wd.id);
-      if (a === 'close') { cleanup(); fileDel('v-' + wd.id); D.name = ''; D.page = 1; save(); empty(); }
+      if (a === 'close') { cleanup(); fileDel('v-' + wd.id); D.name = ''; D.page = 1; D.ink = {}; inkHist = []; save(); empty(); }
+      if (a === 'ink') inkMode(!inkOn);
     };
     // keyboard arrows for PDFs when this widget is focused
     function onKey(e) {
@@ -2305,7 +2473,7 @@ button, select, input, textarea { font: inherit; }
       area.innerHTML = '<div class="vw-empty" style="border:0;cursor:default"><b>Opening…</b></div>';
       fileGet('v-' + wd.id).then(function (rec) { if (rec && rec.blob) show(rec); else empty('Open "' + D.name + '" again'); });
     } else empty();
-    return function () { cleanup(); document.removeEventListener('keydown', onKey); };
+    return function () { cleanup(); document.removeEventListener('keydown', onKey); if (inkRO) inkRO.disconnect(); };
   }
 
   // ---------- Weather ----------
@@ -2990,7 +3158,7 @@ button, select, input, textarea { font: inherit; }
     else if (a === 'front') { live[selId].el.style.zIndex = ++zTop; posBar(); }
     else if (a === 'dup') {
       var c = JSON.parse(JSON.stringify(wd)); c.id = nextId(); c.x += 28; c.y += 28; delete c.prev;
-      if (c.type === 'viewer') { c.data.name = ''; }
+      if (c.type === 'viewer') { c.data.name = ''; c.data.ink = {}; }
       state.widgets.push(c); render(c); save(); updateHint(); select(c.id);
     } else if (a === 'del') {
       if (!b.classList.contains('sure')) { b.classList.add('sure'); b.title = 'Tap again to delete'; return; }
