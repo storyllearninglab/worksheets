@@ -609,6 +609,38 @@ button, select, input, textarea { font: inherit; }
   #app:not(.dock-side) #dock { right: 14px; max-width: calc(100% - 28px); overflow-x: auto; }
   #pager { bottom: 104px !important; }
 }
+
+/* Word sets manager */
+#wsPop { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(780px, 94vw); max-height: 86vh; display: flex; flex-direction: column; z-index: 9000; padding: 0; overflow: hidden; }
+#wsPop[hidden] { display: none; }
+.ws-head { display: flex; align-items: center; gap: 12px; padding: 16px 18px; border-bottom: 1px solid #e6ebf1; }
+.ws-head b { display: flex; align-items: center; gap: 8px; font-size: 1.15rem; color: #23324a; white-space: nowrap; }
+.ws-head b .ico { width: 26px; height: 26px; }
+.ws-head span { color: #5b6b80; font-size: .9rem; flex: 1; }
+.ws-x { border: 0; background: #f1f4f9; width: 34px; height: 34px; border-radius: 50%; font-size: 1.3rem; cursor: pointer; color: #23324a; }
+.ws-body { display: grid; grid-template-columns: 220px 1fr; min-height: 0; flex: 1; }
+.ws-list { border-right: 1px solid #e6ebf1; padding: 10px; overflow: auto; display: flex; flex-direction: column; gap: 6px; background: #f8fafc; }
+.ws-item { text-align: left; border: 1px solid transparent; background: transparent; border-radius: 10px; padding: 8px 10px; cursor: pointer; font: inherit; color: #23324a; }
+.ws-item b { display: block; font-size: .92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ws-item small { color: #6b7a8f; }
+.ws-item:hover { background: #eef2f8; }
+.ws-item.on { background: #fff; border-color: #5c6ef0; box-shadow: 0 1px 4px rgba(20,35,60,.1); }
+.ws-add { margin-top: 4px; border: 1.5px dashed #b8c3d4; background: #fff; border-radius: 10px; padding: 9px; font: inherit; font-weight: 700; color: #364fc7; cursor: pointer; }
+.ws-edit { padding: 14px 18px; display: flex; flex-direction: column; gap: 12px; overflow: auto; }
+.ws-edit label { display: flex; flex-direction: column; gap: 5px; font-weight: 700; color: #23324a; font-size: .9rem; }
+.ws-edit label small { font-weight: 500; color: #6b7a8f; }
+.ws-edit input, .ws-edit textarea { font: inherit; font-weight: 500; border: 1px solid #c9d3e0; border-radius: 10px; padding: 9px 11px; color: #1b2636; }
+.ws-edit textarea { min-height: 220px; resize: vertical; line-height: 1.55; }
+.ws-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ws-acts button { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #c5d3df; background: #fff; color: #23324a; border-radius: 10px; padding: 7px 11px; font: inherit; font-size: .88rem; font-weight: 700; cursor: pointer; }
+.ws-acts .ico { width: 20px; height: 20px; }
+.ws-use { color: #5b6b80; font-size: .88rem; font-weight: 600; }
+.ws-del { margin-left: auto; color: #c92a2a !important; border-color: #f1c4c4 !important; }
+.ws-del.sure { background: #c92a2a !important; color: #fff !important; }
+.ws-msg { margin: 0; color: #5b6b80; font-size: .82rem; }
+.ws-empty { justify-content: center; align-items: flex-start; color: #37465c; }
+.ws-empty .go { border: 0; background: #364fc7; color: #fff; border-radius: 10px; padding: 10px 16px; font: inherit; font-weight: 800; cursor: pointer; }
+@media (max-width: 640px) { .ws-body { grid-template-columns: 1fr; } .ws-list { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid #e6ebf1; } .ws-item { min-width: 140px; } }
 </style>
 </head>
 <body>
@@ -1162,16 +1194,52 @@ button, select, input, textarea { font: inherit; }
   }
 
   // ---------- Word of the day ----------
+  // ---------- Word Sets: the teacher's own word lists, shared by every widget (and saved to their account) ----------
+  var WS_KEY = 'sll-wordsets-v1', WS_CACHE;
+  function wsAll() {
+    if (!WS_CACHE) { try { WS_CACHE = JSON.parse(localStorage.getItem(WS_KEY)) || []; } catch (e) { WS_CACHE = []; } if (!Array.isArray(WS_CACHE)) WS_CACHE = []; }
+    return WS_CACHE;
+  }
+  function wsGet(id) { return wsAll().filter(function (s) { return s.id === id; })[0] || null; }
+  function wsStore(silent) { try { localStorage.setItem(WS_KEY, JSON.stringify(wsAll())); } catch (e) {} if (!silent) { try { document.dispatchEvent(new Event('sll-wordsets')); } catch (e) {} } }
+  function wsParse(text) {
+    var out = [];
+    String(text || '').split(/\r?\n/).forEach(function (l) {
+      l = l.trim(); if (!l) return;
+      var m = /^(.+?)\s*(?::|\s[-–—]\s)\s*(.*)$/.exec(l), w = (m ? m[1] : l).trim(), d = m ? m[2].trim() : '';
+      if (w) out.push([w.slice(0, 60), d.slice(0, 200)]);
+    });
+    return out.slice(0, 200);
+  }
+  function wsText(words) { return (words || []).map(function (x) { return x[0] + (x[1] ? ': ' + x[1] : ''); }).join('\n'); }
+  /* Adds "My word sets" to a widget's source list, plus "+ New word set…" */
+  function wsOptions(sel) {
+    var sets = wsAll(), g = document.createElement('optgroup'); g.label = 'My word sets';
+    sets.forEach(function (s) { var o = el('option', '', esc(s.name || 'My words') + ' (' + (s.words || []).length + ')'); o.value = 'ws:' + s.id; g.appendChild(o); });
+    var o = el('option', '', '＋ New word set…'); o.value = 'ws:new'; g.appendChild(o);
+    sel.appendChild(g);
+  }
+
   function mountWord(body, wd, save) {
     var fill = el('div', 'fill', '<div class="v-word"></div><div class="v-def"></div><div class="v-tag"></div>');
     var mini = el('div', 'mini');
-    var gs = el('select'); ['1', '2', '3'].forEach(function (g) { var o = el('option', '', 'Grade ' + g); o.value = g; gs.appendChild(o); });
-    var ms = el('select');
+    var gs = el('select'), ms = el('select');
     var nb = el('button', 'go', 'New word'), hb = el('button', '', 'Hide meaning');
     mini.appendChild(gs); mini.appendChild(ms); mini.appendChild(nb); mini.appendChild(hb);
     body.appendChild(fill); body.appendChild(mini);
     var def = fill.querySelector('.v-def');
+    function isWs() { return /^ws:/.test(wd.data.g); }
+    function wset() { return isWs() ? wsGet(wd.data.g.slice(3)) : null; }
+    function list() { if (isWs()) { var s = wset(); return s ? s.words || [] : []; } return INTO[wd.data.g][wd.data.m].w; }
+    function fillGs() {
+      if (isWs() && !wset()) { wd.data.g = '1'; wd.data.m = '1'; }
+      gs.innerHTML = '';
+      ['1', '2', '3'].forEach(function (g) { var o = el('option', '', 'Grade ' + g); o.value = g; gs.appendChild(o); });
+      wsOptions(gs); gs.value = wd.data.g;
+    }
     function mods() {
+      ms.style.display = isWs() ? 'none' : '';
+      if (isWs()) return;
       ms.innerHTML = '';
       Object.keys(INTO[wd.data.g]).sort(function (a, b) { return a - b; }).forEach(function (m) {
         var o = el('option', '', 'Module ' + m + ': ' + esc(INTO[wd.data.g][m].n)); o.value = m; ms.appendChild(o);
@@ -1179,20 +1247,37 @@ button, select, input, textarea { font: inherit; }
       ms.value = wd.data.m;
     }
     function show() {
-      var mod = INTO[wd.data.g][wd.data.m], w = mod.w[wd.data.i % mod.w.length];
+      var l = list();
+      if (!l.length) {
+        fill.querySelector('.v-word').textContent = '—';
+        def.textContent = 'This word set is empty. Open ⋮ → Word sets to add words.'; def.classList.remove('hide');
+        fill.querySelector('.v-tag').textContent = isWs() && wset() ? 'Word set: ' + wset().name : '';
+        return;
+      }
+      var w = l[wd.data.i % l.length];
       fill.querySelector('.v-word').textContent = w[0];
-      def.textContent = w[1]; def.classList.toggle('hide', wd.data.hide);
-      fill.querySelector('.v-tag').textContent = 'Grade ' + wd.data.g + ' · Module ' + wd.data.m + ': ' + mod.n;
+      def.textContent = w[1] || (isWs() ? 'Add a meaning in Word sets (word: meaning).' : ''); def.classList.toggle('hide', wd.data.hide);
+      fill.querySelector('.v-tag').textContent = isWs() ? 'Word set: ' + (wset().name || 'My words') : 'Grade ' + wd.data.g + ' · Module ' + wd.data.m + ': ' + INTO[wd.data.g][wd.data.m].n;
       hb.classList.toggle('on', wd.data.hide);
     }
-    function rnd() { var n = INTO[wd.data.g][wd.data.m].w.length, j; do { j = Math.floor(Math.random() * n); } while (n > 1 && j === wd.data.i); wd.data.i = j; }
-    gs.value = wd.data.g; mods();
-    gs.onchange = function () { wd.data.g = gs.value; wd.data.m = '1'; mods(); rnd(); save(); show(); };
+    function rnd() { var n = list().length, j; if (!n) { wd.data.i = 0; return; } do { j = Math.floor(Math.random() * n); } while (n > 1 && j === wd.data.i); wd.data.i = j; }
+    fillGs(); mods();
+    gs.onchange = function () {
+      if (gs.value === 'ws:new') {
+        gs.value = wd.data.g;
+        openWordSets(null, function (id) { wd.data.g = 'ws:' + id; wd.data.i = 0; save(); fillGs(); mods(); show(); });
+        return;
+      }
+      wd.data.g = gs.value; wd.data.m = '1'; mods(); rnd(); save(); show();
+    };
     ms.onchange = function () { wd.data.m = ms.value; rnd(); save(); show(); };
     nb.onclick = function () { rnd(); save(); show(); };
     hb.onclick = function () { wd.data.hide = !wd.data.hide; save(); show(); };
     def.onclick = function () { if (def.classList.contains('hide')) def.classList.remove('hide'); };
+    function onWs() { var was = wd.data.g; fillGs(); if (was !== wd.data.g) save(); mods(); show(); }
+    document.addEventListener('sll-wordsets', onWs);
     show();
+    return function () { document.removeEventListener('sll-wordsets', onWs); };
   }
 
   // ---------- Sentence frames ----------
@@ -1638,7 +1723,14 @@ button, select, input, textarea { font: inherit; }
     ta.placeholder = 'Type your spelling words, one per line.\nYou can add a meaning after a colon, e.g.\nlight: not heavy';
     var play = el('div', 'mini', '<button class="go" data-a="say">🔊 Say</button><button data-a="slow">🐢 Slow</button><button data-a="hint">Hint</button><button data-a="reveal">Reveal</button><button data-a="prev">◀</button><button class="go" data-a="next">Next ▶</button><button data-a="all">Answers</button>');
     var pick = el('div', 'mini');
-    var src = el('select'); src.innerHTML = '<option value="1">Grade 1</option><option value="2">Grade 2</option><option value="3">Grade 3</option><option value="mine">My words</option>';
+    var src = el('select');
+    function isWs() { return /^ws:/.test(D.src); }
+    function wset() { return isWs() ? wsGet(D.src.slice(3)) : null; }
+    function fillSrc() {
+      if (isWs() && !wset()) { D.src = '1'; D.m = '1'; D.set = 0; }
+      src.innerHTML = '<option value="1">Grade 1</option><option value="2">Grade 2</option><option value="3">Grade 3</option><option value="mine">Quick list (this widget)</option>';
+      wsOptions(src); src.value = D.src;
+    }
     var mod = el('select'), set = el('select');
     var opts = el('span', '', '<button data-a="mix">Shuffle</button><button data-a="lines">Letter lines</button><button data-a="edit">Edit words</button>');
     pick.appendChild(src); pick.appendChild(mod); pick.appendChild(set); pick.appendChild(opts);
@@ -1647,25 +1739,26 @@ button, select, input, textarea { font: inherit; }
     var D = wd.data, showHint = false, revealed = false, editing = false, editOpen = false;
 
     function allWords() {
+      if (isWs()) { var s = wset(); return s ? s.words || [] : []; }
       if (D.src === 'mine') return (D.mine || '').split(/\r?\n/).map(function (l) { var m = l.split(':'); return [m[0].trim(), m.slice(1).join(':').trim()]; }).filter(function (w) { return w[0]; });
       return INTO[D.src][D.m].w;
     }
     function words() {
-      var a = allWords(), w = D.src === 'mine' ? a : a.slice(D.set * 10, D.set * 10 + 10);
+      var a = allWords(), w = (D.src === 'mine' || isWs()) ? a : a.slice(D.set * 10, D.set * 10 + 10);
       if (D.mix && D.order && D.order.length === w.length) return D.order.map(function (k) { return w[k]; });
       return w;
     }
     function newOrder() {
-      var n = D.src === 'mine' ? allWords().length : Math.min(10, allWords().length - D.set * 10);
+      var n = (D.src === 'mine' || isWs()) ? allWords().length : Math.min(10, allWords().length - D.set * 10);
       var o = []; for (var i = 0; i < n; i++) o.push(i);
       for (var j = n - 1; j > 0; j--) { var k = Math.floor(Math.random() * (j + 1)); var t = o[j]; o[j] = o[k]; o[k] = t; }
       D.order = o;
     }
     function fillSelects() {
-      src.value = D.src;
-      mod.style.display = set.style.display = D.src === 'mine' ? 'none' : '';
-      opts.querySelector('[data-a=edit]').style.display = D.src === 'mine' ? '' : 'none';
-      if (D.src !== 'mine') {
+      fillSrc();
+      mod.style.display = set.style.display = (D.src === 'mine' || isWs()) ? 'none' : '';
+      opts.querySelector('[data-a=edit]').style.display = (D.src === 'mine' || isWs()) ? '' : 'none';
+      if (D.src !== 'mine' && !isWs()) {
         mod.innerHTML = '';
         Object.keys(INTO[D.src]).sort(function (a, b) { return a - b; }).forEach(function (m) { var o = el('option', '', 'Module ' + m + ': ' + esc(INTO[D.src][m].n)); o.value = m; mod.appendChild(o); });
         mod.value = D.m;
@@ -1681,7 +1774,7 @@ button, select, input, textarea { font: inherit; }
       list.style.display = !edit && D.all ? '' : 'none';
       fill.style.display = !edit && !D.all ? '' : 'none';
       play.style.display = edit ? 'none' : '';
-      opts.querySelector('[data-a=edit]').textContent = edit ? 'Done' : 'Edit words';
+      opts.querySelector('[data-a=edit]').textContent = edit ? 'Done' : (isWs() ? 'Edit word set' : 'Edit words');
       opts.querySelector('[data-a=mix]').classList.toggle('on', !!D.mix);
       opts.querySelector('[data-a=lines]').classList.toggle('on', !!D.lines);
       play.querySelector('[data-a=all]').classList.toggle('on', !!D.all);
@@ -1718,15 +1811,25 @@ button, select, input, textarea { font: inherit; }
       var b = e.target.closest('button'); if (!b) return; var a = b.dataset.a;
       if (a === 'mix') { D.mix = !D.mix; if (D.mix) newOrder(); D.i = 0; revealed = showHint = false; }
       if (a === 'lines') D.lines = !D.lines;
+      if (a === 'edit' && isWs()) { openWordSets(D.src.slice(3)); return; }
       if (a === 'edit') { if (editOpen) { D.mine = ta.value; editing = false; reset(); return; } editing = true; }
       save(); show();
     };
-    src.onchange = function () { D.src = src.value; if (D.src !== 'mine') { D.m = '1'; D.set = 0; } reset(); };
+    src.onchange = function () {
+      if (src.value === 'ws:new') {
+        src.value = D.src;
+        openWordSets(null, function (id) { D.src = 'ws:' + id; reset(); });
+        return;
+      }
+      D.src = src.value; if (D.src !== 'mine') { D.m = '1'; D.set = 0; } reset();
+    };
+    function onWs() { var was = D.src; if (D.mix && D.order && D.order.length !== allWords().length) newOrder(); fillSelects(); if (was !== D.src) { D.i = 0; save(); } else if (D.mix) save(); show(); }
+    document.addEventListener('sll-wordsets', onWs);
     mod.onchange = function () { D.m = mod.value; D.set = 0; reset(); };
     set.onchange = function () { D.set = +set.value; reset(); };
     ta.oninput = function () { D.mine = ta.value; save(); };
     fillSelects(); show();
-    return function () { if (synth) synth.cancel(); };
+    return function () { if (synth) synth.cancel(); document.removeEventListener('sll-wordsets', onWs); };
   }
 
   // ---------- Story map ----------
@@ -3076,7 +3179,7 @@ button, select, input, textarea { font: inherit; }
   function mi(a, icon, text, cls) { return '<button class="mi' + (cls ? ' ' + cls : '') + '" data-mi="' + a + '">' + svgIcon(icon) + '<span>' + text + '</span></button>'; }
   function drawMenu() {
     var cname = classLabel();
-    menuPop.innerHTML = mi('templates', 'layout', 'Templates') + mi('newscreen', 'plus', 'New screen') + mi('class', 'people', 'Class: ' + esc(cname.length > 18 ? cname.slice(0, 17) + '…' : cname)) +
+    menuPop.innerHTML = mi('templates', 'layout', 'Templates') + mi('words', 'word', 'Word sets') + mi('newscreen', 'plus', 'New screen') + mi('class', 'people', 'Class: ' + esc(cname.length > 18 ? cname.slice(0, 17) + '…' : cname)) +
       mi('bg', 'bg', 'Background') + mi('bar', 'move', 'Move toolbar') +
       (acctBtn && !acctBtn.hidden ? mi('acct', 'cloud', esc(acctBtn.textContent.replace(/^☁️\s*/, '') || 'Sign in')) : '') + '<hr>' +
       mi('clear', 'clear', 'Clear this screen') + (PAGES.list.length > 1 ? mi('delscreen', 'trash', 'Delete this screen', 'danger') : '') + '<hr>' +
@@ -3096,6 +3199,7 @@ button, select, input, textarea { font: inherit; }
     }
     menuPop.hidden = true;
     if (a === 'templates') { closeAll(); openLayouts(false); }
+    else if (a === 'words') openWordSets();
     else if (a === 'newscreen') addPage();
     else if (a === 'class') document.getElementById('classBtn').click();
     else if (a === 'bg') { drawBg(); document.getElementById('bgBtn').click(); }
@@ -3104,7 +3208,7 @@ button, select, input, textarea { font: inherit; }
   });
 
   function closeAll() {
-    ['menuPop', 'morePop', 'bgpop', 'barpop', 'classPop', 'acctPop'].forEach(function (id) { var p = document.getElementById(id); if (p) p.hidden = true; });
+    ['menuPop', 'morePop', 'bgpop', 'barpop', 'classPop', 'acctPop', 'wsPop'].forEach(function (id) { var p = document.getElementById(id); if (p) p.hidden = true; });
     var lp = document.getElementById('layoutPop'); if (lp && !lp.classList.contains('welcome')) lp.hidden = true;
     moreBtn.classList.remove('on');
   }
@@ -3317,6 +3421,110 @@ button, select, input, textarea { font: inherit; }
     };
   };
   document.addEventListener('click', function (e) { var lp = document.getElementById('layoutPop'); if (!lp.hidden && lp.classList.contains('welcome') && !lp.contains(e.target) && !homeBtn.contains(e.target) && !menuPop.contains(e.target) && document.body.contains(e.target)) lp.hidden = true; });
+
+  // ================= Word sets manager =================
+  var wsPop = el('div', 'popcard'); wsPop.id = 'wsPop'; wsPop.hidden = true; appEl.appendChild(wsPop);
+  var wsSel = null, wsCb = null, wsMsg = '';
+  function wsNew() { var s = { id: 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: 'New word set', words: [] }; wsAll().unshift(s); wsStore(); return s; }
+  function openWordSets(id, cb) {
+    closeAll();
+    wsCb = cb || null;
+    if (id === null) wsSel = wsNew().id;
+    else if (id) wsSel = id;
+    else if (!wsGet(wsSel)) wsSel = wsAll()[0] ? wsAll()[0].id : null;
+    wsMsg = user ? 'Saved to your account' : 'Saved on this device. Sign in to use your word sets on any device.';
+    drawWs(); wsPop.hidden = false;
+    var nm = wsPop.querySelector('.ws-name'); if (nm && id === null) { nm.focus(); nm.select(); }
+  }
+  function wsClose() {
+    wsPop.hidden = true;
+    var cb = wsCb; wsCb = null;
+    if (cb && wsGet(wsSel)) cb(wsSel);
+  }
+  function drawWs() {
+    var sets = wsAll(), s = wsGet(wsSel);
+    wsPop.innerHTML = '<div class="ws-head"><b>' + svgIcon('word') + 'Word sets</b><span>Type your words once and use them in every word widget.</span><button class="ws-x" data-ws="close" aria-label="Close">×</button></div>' +
+      '<div class="ws-body"><div class="ws-list">' +
+      sets.map(function (x) { return '<button class="ws-item' + (x.id === wsSel ? ' on' : '') + '" data-pick="' + x.id + '"><b>' + esc(x.name || 'My words') + '</b><small>' + (x.words || []).length + ' word' + ((x.words || []).length === 1 ? '' : 's') + '</small></button>'; }).join('') +
+      '<button class="ws-add" data-ws="new">＋ New word set</button></div>' +
+      (s ? '<div class="ws-edit"><label>Name<input class="ws-name" maxlength="80" value="' + esc(s.name || '') + '" placeholder="e.g. Week 12 spelling"></label>' +
+        '<label>Words <small>one per line · add a meaning after a colon, e.g. <i>habitat: where an animal lives</i></small><textarea class="ws-words" spellcheck="false" placeholder="habitat: where an animal lives&#10;predator: an animal that hunts other animals&#10;prey">' + esc(wsText(s.words)) + '</textarea></label>' +
+        '<div class="ws-acts"><span class="ws-use">Add to screen:</span><button data-ws="spelling">' + svgIcon('spelling') + 'Spelling check</button><button data-ws="word">' + svgIcon('word') + 'Word of the day</button>' +
+        '<button class="ws-del" data-ws="del">Delete set</button></div><p class="ws-msg">' + esc(wsMsg) + '</p></div>'
+        : '<div class="ws-edit ws-empty"><p><b>No word sets yet.</b></p><p>Make a set for this week\'s spelling words, a story\'s vocabulary or a phonics pattern. Then choose it in the Spelling check or Word of the day widgets.</p><button class="go" data-ws="new">＋ Make my first word set</button></div>') +
+      '</div>';
+  }
+  var wsTyping = null;
+  wsPop.addEventListener('input', function (e) {
+    var s = wsGet(wsSel); if (!s) return;
+    if (e.target.classList.contains('ws-name')) s.name = e.target.value.trim() || 'My words';
+    if (e.target.classList.contains('ws-words')) s.words = wsParse(e.target.value);
+    clearTimeout(wsTyping);
+    wsTyping = setTimeout(function () {
+      wsStore(); wsCloudSave(s);
+      var item = wsPop.querySelector('[data-pick="' + s.id + '"]');
+      if (item) item.innerHTML = '<b>' + esc(s.name) + '</b><small>' + s.words.length + ' word' + (s.words.length === 1 ? '' : 's') + '</small>';
+    }, 500);
+  });
+  wsPop.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+  wsPop.addEventListener('click', function (e) {
+    e.stopPropagation();
+    var p = e.target.closest('[data-pick]'); if (p) { wsSel = p.getAttribute('data-pick'); drawWs(); return; }
+    var b = e.target.closest('[data-ws]'); if (!b) return;
+    var a = b.getAttribute('data-ws'), s = wsGet(wsSel);
+    if (a === 'close') { wsClose(); return; }
+    if (a === 'new') { wsSel = wsNew().id; drawWs(); var nm = wsPop.querySelector('.ws-name'); if (nm) { nm.focus(); nm.select(); } return; }
+    if (a === 'del' && s) {
+      if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = 'Tap again to delete'; return; }
+      var all = wsAll(); all.splice(all.indexOf(s), 1);
+      if (s.cid) wsCloudDelete(s.cid);
+      wsSel = all[0] ? all[0].id : null; wsStore(); drawWs(); return;
+    }
+    if ((a === 'spelling' || a === 'word') && s) {
+      clearTimeout(wsTyping); wsStore();
+      wsCb = null; wsPop.hidden = true;
+      addWidget(a);
+      var wd = state.widgets[state.widgets.length - 1];
+      if (wd && wd.type === a) { if (a === 'word') { wd.data.g = 'ws:' + s.id; wd.data.i = 0; } else { wd.data.src = 'ws:' + s.id; wd.data.i = 0; } save(); wsStore(); }
+    }
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !wsPop.hidden) wsClose(); });
+
+  // ---------- Word sets in the teacher's account (Supabase table word_sets) ----------
+  var wsTimers = {};
+  function wsCloudSave(s) {
+    if (!sb || !user || !s) return;
+    clearTimeout(wsTimers[s.id]);
+    wsTimers[s.id] = setTimeout(function () {
+      var row = { name: s.name || 'My words', words: s.words || [] };
+      var q = s.cid ? sb.from('word_sets').update(row).eq('id', s.cid).select('id').single() : sb.from('word_sets').insert(row).select('id').single();
+      q.then(function (r) {
+        if (r.error) { wsMsg = 'Could not save to your account just now. It is saved on this device.'; }
+        else { if (!s.cid && r.data) { s.cid = r.data.id; wsStore(true); } wsMsg = 'Saved to your account'; }
+        var m = wsPop.querySelector('.ws-msg'); if (m) m.textContent = wsMsg;
+      });
+    }, 800);
+  }
+  function wsCloudDelete(cid) { if (sb && user && cid) sb.from('word_sets').delete().eq('id', cid).then(function () {}); }
+  function wsCloudPull() {
+    if (!sb || !user) return;
+    sb.from('word_sets').select('id,name,words,updated_at').order('updated_at', { ascending: false }).then(function (r) {
+      if (r.error || !r.data) return;
+      var sets = wsAll(), byCid = {}, seen = {};
+      sets.forEach(function (s) { if (s.cid) byCid[s.cid] = s; });
+      r.data.forEach(function (row) {
+        seen[row.id] = 1;
+        var s = byCid[row.id];
+        if (s) { s.name = row.name; s.words = row.words || []; }
+        else sets.push({ id: 'w' + Math.random().toString(36).slice(2, 10), cid: row.id, name: row.name, words: row.words || [] });
+      });
+      for (var i = sets.length - 1; i >= 0; i--) if (sets[i].cid && !seen[sets[i].cid]) sets.splice(i, 1);
+      sets.forEach(function (s) { if (!s.cid) wsCloudSave(s); });
+      wsStore();
+    });
+  }
+  var _wsSignedIn = onSignedIn;
+  onSignedIn = function () { var r = _wsSignedIn.apply(this, arguments); wsCloudPull(); return r; };
 
 })();
 </script>
