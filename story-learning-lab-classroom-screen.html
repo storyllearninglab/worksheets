@@ -641,6 +641,26 @@ button, select, input, textarea { font: inherit; }
 .ws-empty { justify-content: center; align-items: flex-start; color: #37465c; }
 .ws-empty .go { border: 0; background: #364fc7; color: #fff; border-radius: 10px; padding: 10px 16px; font: inherit; font-weight: 800; cursor: pointer; }
 @media (max-width: 640px) { .ws-body { grid-template-columns: 1fr; } .ws-list { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid #e6ebf1; } .ws-item { min-width: 140px; } }
+
+.ws-ready { color: #2b7a4b !important; border-color: #a9d3b8 !important; }
+.pk-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.pk-tabs button, .pk-lists button { border: 1px solid #c9d3e0; background: #fff; border-radius: 999px; padding: 6px 12px; font: inherit; font-size: .86rem; font-weight: 700; color: #23324a; cursor: pointer; }
+.pk-tabs button.on, .pk-lists button.on { background: #364fc7; border-color: #364fc7; color: #fff; }
+.pk-lists { display: flex; flex-wrap: wrap; gap: 6px; max-height: 150px; overflow: auto; }
+.pk-lists button { border-radius: 10px; padding: 5px 10px; }
+.pk-lists small { margin-left: 6px; opacity: .7; font-weight: 600; }
+.pk-sel { display: flex; gap: 6px; flex-wrap: wrap; }
+.pk-sel select { font: inherit; font-size: .88rem; border: 1px solid #c9d3e0; border-radius: 9px; padding: 6px 8px; max-width: 100%; }
+.pk-cats { display: flex; gap: 14px; flex-wrap: wrap; font-size: .86rem; color: #37465c; }
+.pk-cats label { flex-direction: row !important; align-items: center; gap: 5px !important; font-weight: 600 !important; }
+.pk-note { margin: 0; font-size: .78rem; color: #6b7a8f; }
+.pk-prev { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px; background: #f8fafc; border: 1px solid #e6ebf1; border-radius: 10px; min-height: 60px; max-height: 190px; overflow: auto; align-content: flex-start; }
+.pk-prev span { background: #fff; border: 1px solid #dfe5ee; border-radius: 8px; padding: 3px 9px; font-weight: 700; color: #23324a; font-size: .9rem; }
+.pk-make { background: #364fc7 !important; color: #fff !important; border-color: #364fc7 !important; }
+.pk-make[disabled] { opacity: .5; cursor: default; }
+.ws-empty .go.alt { background: #2b7a4b; margin-top: 6px; }
+.pk-locked { background: #f8fafc; border: 1px dashed #b8c3d4; border-radius: 12px; padding: 14px 16px; color: #37465c; }
+.pk-locked p { margin: 6px 0 0; font-size: .9rem; }
 </style>
 </head>
 <body>
@@ -1196,6 +1216,8 @@ button, select, input, textarea { font: inherit; }
   // ---------- Word of the day ----------
   // ---------- Word Sets: the teacher's own word lists, shared by every widget (and saved to their account) ----------
   var WS_KEY = 'sll-wordsets-v1', WS_CACHE;
+  /* Ready-made lists: Dolch sight words, phonics patterns (our own), Into Reading-aligned weekly words (meanings written by Story Learning Lab) */
+  var PACKS = {"dolch":[{"name":"Dolch: Pre-primer","words":[["a","I have a cat."],["and","I have a pen and a book."],["away","The cat ran away."],["big","An elephant is big."],["blue","The sky is blue."],["can","I can swim."],["come","Come and play with me."],["down","Sit down, please."],["find","Can you find my pen?"],["for","This gift is for you."],["funny","The clown is funny."],["go","We go to school."],["help","Can you help me?"],["here","Come here, please."],["I","I like to read books."],["in","The cat is in the box."],["is","The sun is hot."],["it","It is a sunny day."],["jump","I can jump high."],["little","The mouse is little."],["look","Look at the moon!"],["make","Let's make a cake."],["me","Please help me."],["my","This is my bag."],["not","It is not cold."],["one","I have one brother."],["play","Let's play tag."],["red","The apple is red."],["run","I can run fast."],["said","Mom said yes."],["see","I can see a bird."],["the","The cat is black."],["three","I have three cats."],["to","I go to school."],["two","I have two hands."],["up","Stand up, please."],["we","We are friends."],["where","Where is my hat?"],["yellow","The banana is yellow."],["you","I like you."]]},{"name":"Dolch: Primer","words":[["all","We all like pizza."],["am","I am six years old."],["are","We are friends."],["at","Look at the bird."],["ate","I ate an apple for lunch."],["be","I want to be a doctor."],["black","My cat is black."],["brown","The dog is brown."],["but","I like cats, but I love dogs."],["came","My friend came to my house."],["did","Did you finish your work?"],["do","What do you like?"],["eat","We eat lunch at school."],["four","A dog has four legs."],["get","Can you get my bag, please?"],["good","This soup is good."],["have","I have a red bag."],["he","He is my brother."],["into","The frog jumped into the pond."],["like","I like apples."],["must","You must wear a hat in the sun."],["new","I have new shoes."],["no","No, thank you."],["now","Let's go now."],["on","The book is on the table."],["our","This is our classroom."],["out","The dog went out."],["please","Please sit down."],["pretty","The dress is pretty."],["ran","The dog ran across the park."],["ride","I ride my bike."],["saw","I saw a rainbow."],["say","What did you say?"],["she","She is my sister."],["so","I was tired, so I went to bed."],["soon","We will eat soon."],["that","That is my house."],["there","The ball is over there."],["they","They are my friends."],["this","This is my pen."],["too","I want to come too."],["under","The cat is under the table."],["want","I want a drink of water."],["was","It was sunny yesterday."],["well","She sings very well."],["went","We went to the zoo."],["what","What is your name?"],["white","Snow is white."],["who","Who is your teacher?"],["will","I will help you."],["with","Come with me."],["yes","Yes, I would like some water."]]},{"name":"Dolch: First grade","words":[["after","We play after lunch."],["again","Please say it again."],["an","I ate an orange."],["any","Do you have any pencils?"],["as","He is as tall as his dad."],["ask","You can ask the teacher."],["by","The cat sat by the door."],["could","I could see the moon."],["every","I read every night."],["fly","Birds can fly."],["from","I am from Korea."],["give","Please give me the ball."],["going","We are going to the park."],["had","I had a sandwich."],["has","She has a red bike."],["her","I gave her a pencil."],["him","I gave him a pencil."],["his","This is his book."],["how","How are you?"],["just","I just woke up."],["know","I know your name."],["let","Please let me help you."],["live","I live in Seoul."],["may","May I go out?"],["of","I ate a bowl of rice."],["old","My grandpa is old."],["once","I went there once."],["open","Open your book."],["over","The cow jumped over the moon."],["put","Put your bag here."],["round","A ball is round."],["some","I want some water."],["stop","Stop at the red light."],["take","Take one card, please."],["thank","Thank you for the gift."],["them","I like them a lot."],["then","Wash your hands, then eat."],["think","I think it is fun."],["walk","We walk to school."],["were","We were at the park."],["when","When is lunch?"]]},{"name":"Dolch: Second grade","words":[["always","I always brush my teeth."],["around","The dog ran around the tree."],["because","I am tired because I ran."],["been","I have been to the zoo."],["before","Wash your hands before you eat."],["best","She is my best friend."],["both","We both like ice cream."],["buy","We buy milk at the shop."],["call","I will call my grandma."],["cold","The water is cold."],["does","Does she like apples?"],["don't","I don't like rain."],["fast","The car is very fast."],["first","I am first in line."],["five","I have five fingers on each hand."],["found","I found my book."],["gave","She gave me a card."],["goes","He goes to bed early."],["green","The grass is green."],["its","The dog wagged its tail."],["made","I made a card."],["many","I have many books."],["off","Please turn off the light."],["or","Do you want milk or juice?"],["pull","Pull the rope."],["read","I read every day."],["right","Raise your right hand."],["sing","We sing a song."],["sit","Sit on the chair."],["sleep","I sleep in my bed."],["tell","Tell me a story, please."],["their","That is their house."],["these","These shoes are new."],["those","Those birds are loud."],["upon","Once upon a time, there was a king."],["us","Come with us to the park."],["use","Use a pencil."],["very","It is very cold."],["wash","Wash your hands."],["which","Which one do you want?"],["why","Why are you sad?"],["wish","I wish I could fly."],["work","I work hard."],["would","Would you like some tea?"],["write","I write my name."],["your","Is this your book?"]]},{"name":"Dolch: Third grade","words":[["about","This book is about a dog."],["better","I feel better today."],["bring","Please bring your book."],["carry","Can you carry this bag?"],["clean","I keep my room clean."],["cut","I cut the paper."],["done","I am done with my work."],["draw","I can draw a cat."],["drink","I drink water every day."],["eight","A spider has eight legs."],["fall","Leaves fall from the trees."],["far","The park is not far."],["full","My cup is full."],["got","I got a new bike."],["grow","Plants grow in the sun."],["hold","Hold the cup with two hands."],["hot","The soup is very hot."],["hurt","I hurt my knee."],["if","If it rains, we will stay inside."],["keep","Keep your desk tidy."],["kind","Be kind to others."],["laugh","Jokes make me laugh."],["light","Turn on the light, please."],["long","The snake is long."],["much","Thank you very much."],["myself","I did it myself."],["never","I never eat bugs."],["only","I have only one pen."],["own","I have my own room."],["pick","Pick a card."],["seven","I am seven years old."],["shall","Shall we dance?"],["show","Show me your picture."],["six","An insect has six legs."],["small","The ant is small."],["start","Let's start the game."],["ten","I can count to ten."],["today","Today is Monday."],["together","We play together."],["try","Try again."],["warm","The soup is warm."]]},{"name":"Dolch: Nouns","words":[["apple","I eat an apple every day."],["baby","The baby is sleeping."],["back","Put the book back on the shelf."],["ball","Kick the ball to me."],["bear","The bear is big and brown."],["bed","I go to bed at nine."],["bell","The school bell rings at nine."],["bird","The bird can sing."],["birthday","Today is my birthday!"],["boat","We sailed in a little boat."],["box","The toys are in the box."],["boy","The boy is running."],["bread","Mom made fresh bread."],["brother","My brother is seven."],["cake","We ate chocolate cake."],["car","Dad drives a car."],["cat","The cat is sleeping."],["chair","Sit on the chair."],["chicken","The chicken laid an egg."],["children","The children are playing."],["Christmas","We give presents at Christmas."],["coat","Put on your coat. It is cold."],["corn","The corn is yellow."],["cow","The cow gives us milk."],["day","Today is a sunny day."],["dog","My dog likes to run."],["doll","She plays with her doll."],["door","Open the door, please."],["duck","The duck swims in the pond."],["egg","I had an egg for breakfast."],["eye","Close one eye."],["farm","We visited a farm."],["farmer","The farmer grows corn."],["father","My father cooks dinner."],["feet","I have two feet."],["fire","The fire is hot."],["fish","The fish swims in the water."],["floor","The toy is on the floor."],["flower","This flower smells nice."],["game","Let's play a game."],["garden","We grow carrots in our garden."],["girl","The girl has a kite."],["goodbye","Say goodbye to your friends."],["grass","The grass is green."],["ground","The ball is on the ground."],["hand","Raise your hand."],["head","Put a hat on your head."],["hill","We ran up the hill."],["home","I walk home after school."],["horse","The horse can run fast."],["house","My house is blue."],["kitty","The little kitty is soft."],["leg","I hurt my leg."],["letter","I wrote a letter to Grandma."],["man","The man is reading."],["men","Two men are fishing."],["milk","I drink milk every morning."],["money","I saved my money."],["morning","I eat breakfast in the morning."],["mother","My mother sings to me."],["name","My name is Min."],["nest","The bird made a nest."],["night","I sleep at night."],["paper","Write on the paper."],["party","Come to my party!"],["picture","Look at the picture."],["pig","The pig rolled in the mud."],["rabbit","The rabbit hops fast."],["rain","I like the rain."],["ring","She has a gold ring."],["robin","A robin sang in the tree."],["Santa Claus","Santa Claus has a red coat."],["school","I go to school."],["seed","Plant the seed in the soil."],["sheep","The sheep has soft wool."],["shoe","I lost my shoe."],["sister","My sister is funny."],["snow","We played in the snow."],["song","I like this song."],["squirrel","The squirrel ate a nut."],["stick","The dog found a stick."],["street","I live on this street."],["sun","The sun is bright."],["table","Put the cup on the table."],["thing","What is that thing?"],["time","What time is it?"],["top","The cat sat on top of the box."],["toy","This is my favourite toy."],["tree","The tree is tall."],["watch","We watch TV."],["water","I drink water."],["way","This is the way home."],["wind","The wind is blowing."],["window","Look out the window."],["wood","The table is made of wood."]]}],"phonics":[{"name":"Phonics: Short a","words":[["cat",""],["hat",""],["map",""],["bag",""],["man",""],["can",""],["jam",""],["van",""],["fan",""],["pan",""],["rat",""],["sad",""]]},{"name":"Phonics: Short e","words":[["bed",""],["red",""],["pen",""],["ten",""],["hen",""],["net",""],["leg",""],["wet",""],["jet",""],["web",""]]},{"name":"Phonics: Short i","words":[["pig",""],["sit",""],["fin",""],["hit",""],["lip",""],["wig",""],["six",""],["bin",""],["dig",""],["kid",""]]},{"name":"Phonics: Short o","words":[["dog",""],["hot",""],["pot",""],["top",""],["mop",""],["log",""],["box",""],["fox",""],["cot",""],["hop",""]]},{"name":"Phonics: Short u","words":[["bus",""],["cup",""],["sun",""],["run",""],["bug",""],["mud",""],["hut",""],["nut",""],["tub",""],["gum",""]]},{"name":"Phonics: Digraph sh","words":[["ship",""],["shop",""],["fish",""],["dish",""],["shell",""],["shut",""],["wish",""],["brush",""],["shed",""],["cash",""]]},{"name":"Phonics: Digraph ch","words":[["chip",""],["chin",""],["chop",""],["much",""],["lunch",""],["bench",""],["rich",""],["chat",""],["check",""],["such",""]]},{"name":"Phonics: Digraph th","words":[["this",""],["that",""],["them",""],["then",""],["thin",""],["thick",""],["bath",""],["math",""],["moth",""],["with",""]]},{"name":"Phonics: Digraph wh","words":[["when",""],["what",""],["whip",""],["which",""],["while",""],["white",""],["whale",""],["wheel",""]]},{"name":"Phonics: Ending ck","words":[["back",""],["duck",""],["kick",""],["lock",""],["neck",""],["pick",""],["rock",""],["sock",""],["truck",""],["black",""]]},{"name":"Phonics: L-blends","words":[["clap",""],["flag",""],["glad",""],["plan",""],["slip",""],["clock",""],["flip",""],["plum",""],["sled",""],["blue",""]]},{"name":"Phonics: R-blends","words":[["crab",""],["drum",""],["frog",""],["grab",""],["trip",""],["brick",""],["drip",""],["grin",""],["trap",""],["press",""]]},{"name":"Phonics: S-blends","words":[["stop",""],["spin",""],["swim",""],["snap",""],["skip",""],["step",""],["smell",""],["snack",""],["spot",""],["sled",""]]},{"name":"Phonics: Magic e: a_e","words":[["cake",""],["game",""],["gate",""],["lake",""],["make",""],["name",""],["plate",""],["same",""],["tape",""],["wave",""]]},{"name":"Phonics: Magic e: i_e","words":[["bike",""],["bite",""],["five",""],["hide",""],["kite",""],["like",""],["line",""],["pine",""],["ride",""],["time",""]]},{"name":"Phonics: Magic e: o_e","words":[["bone",""],["home",""],["hope",""],["joke",""],["nose",""],["note",""],["pole",""],["rope",""],["rose",""],["stone",""]]},{"name":"Phonics: Magic e: u_e","words":[["cube",""],["cute",""],["huge",""],["mule",""],["tube",""],["tune",""],["use",""],["flute",""],["rule",""]]},{"name":"Phonics: Vowel team ai / ay","words":[["rain",""],["train",""],["paint",""],["tail",""],["wait",""],["play",""],["day",""],["stay",""],["gray",""],["tray",""]]},{"name":"Phonics: Vowel team ee / ea","words":[["see",""],["tree",""],["feet",""],["green",""],["sleep",""],["eat",""],["sea",""],["read",""],["team",""],["beach",""]]},{"name":"Phonics: Vowel team oa / ow","words":[["boat",""],["coat",""],["road",""],["soap",""],["goat",""],["snow",""],["grow",""],["slow",""],["show",""],["bowl",""]]},{"name":"Phonics: Long i: igh / ie","words":[["high",""],["light",""],["night",""],["right",""],["bright",""],["flight",""],["pie",""],["tie",""],["lie",""]]},{"name":"Phonics: R-controlled ar","words":[["car",""],["star",""],["park",""],["farm",""],["card",""],["shark",""],["arm",""],["yard",""],["jar",""],["hard",""]]},{"name":"Phonics: R-controlled or","words":[["corn",""],["fork",""],["horn",""],["horse",""],["short",""],["sport",""],["storm",""],["born",""],["north",""],["torn",""]]},{"name":"Phonics: R-controlled er / ir / ur","words":[["her",""],["fern",""],["bird",""],["girl",""],["first",""],["shirt",""],["turn",""],["burn",""],["nurse",""],["purple",""]]},{"name":"Phonics: oo (moon / book)","words":[["moon",""],["food",""],["spoon",""],["zoo",""],["room",""],["book",""],["look",""],["foot",""],["good",""],["wood",""]]},{"name":"Phonics: ou / ow (out / cow)","words":[["out",""],["house",""],["mouse",""],["loud",""],["cloud",""],["cow",""],["now",""],["town",""],["brown",""],["down",""]]},{"name":"Phonics: oi / oy","words":[["coin",""],["oil",""],["boil",""],["point",""],["soil",""],["boy",""],["toy",""],["joy",""],["enjoy",""]]},{"name":"Phonics: Soft c and g","words":[["city",""],["face",""],["ice",""],["nice",""],["race",""],["cage",""],["page",""],["huge",""],["giant",""],["gem",""]]},{"name":"Phonics: Endings -ing / -ed","words":[["jumping",""],["playing",""],["reading",""],["singing",""],["walking",""],["jumped",""],["played",""],["looked",""],["helped",""],["wanted",""]]},{"name":"Phonics: Plurals -s / -es","words":[["cats",""],["dogs",""],["books",""],["boxes",""],["wishes",""],["dishes",""],["foxes",""],["buses",""],["beaches",""],["glasses",""]]}]};
   function wsAll() {
     if (!WS_CACHE) { try { WS_CACHE = JSON.parse(localStorage.getItem(WS_KEY)) || []; } catch (e) { WS_CACHE = []; } if (!Array.isArray(WS_CACHE)) WS_CACHE = []; }
     return WS_CACHE;
@@ -1256,7 +1278,7 @@ button, select, input, textarea { font: inherit; }
       }
       var w = l[wd.data.i % l.length];
       fill.querySelector('.v-word').textContent = w[0];
-      def.textContent = w[1] || (isWs() ? 'Add a meaning in Word sets (word: meaning).' : ''); def.classList.toggle('hide', wd.data.hide);
+      def.textContent = w[1] || ''; def.classList.toggle('hide', wd.data.hide);
       fill.querySelector('.v-tag').textContent = isWs() ? 'Word set: ' + (wset().name || 'My words') : 'Grade ' + wd.data.g + ' · Module ' + wd.data.m + ': ' + INTO[wd.data.g][wd.data.m].n;
       hb.classList.toggle('on', wd.data.hide);
     }
@@ -3424,11 +3446,48 @@ button, select, input, textarea { font: inherit; }
 
   // ================= Word sets manager =================
   var wsPop = el('div', 'popcard'); wsPop.id = 'wsPop'; wsPop.hidden = true; appEl.appendChild(wsPop);
-  var wsSel = null, wsCb = null, wsMsg = '';
+  var wsSel = null, wsCb = null, wsMsg = '', wsMode = '';
+  var pk = { tab: 'dolch', i: 0, g: '1', m: '1', w: '1', cats: { P: 1, C: 0, O: 0 } };
+  function pkWords() {
+    if (pk.tab !== 'into') { var l = PACKS[pk.tab][pk.i]; return l ? l.words : []; }
+    if (!PACKS.into) return [];
+    var M = PACKS.into[pk.g] && PACKS.into[pk.g][pk.m], l2 = M && M.w[pk.w] || [];
+    return l2.filter(function (x) { return pk.w === 'B' || pk.cats[x[2]]; }).map(function (x) { return [x[0], x[1]]; });
+  }
+  function pkName() {
+    if (pk.tab !== 'into') return PACKS[pk.tab][pk.i].name;
+    return 'Into Reading G' + pk.g + ' M' + pk.m + (pk.w === 'B' ? ' Big Idea words' : ' Week ' + pk.w);
+  }
+  function packsHTML() {
+    var tabs = [['dolch', 'Sight words'], ['phonics', 'Phonics patterns'], ['into', 'Into Reading']];
+    var h = '<div class="ws-edit ws-packs"><div class="pk-tabs">' + tabs.map(function (x) { return '<button data-pktab="' + x[0] + '" class="' + (pk.tab === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>';
+    if (pk.tab !== 'into') {
+      h += '<div class="pk-lists">' + PACKS[pk.tab].map(function (l, k) { return '<button data-pki="' + k + '" class="' + (pk.i === k ? 'on' : '') + '">' + esc(l.name.replace(/^(Dolch|Phonics): /, '')) + '<small>' + l.words.length + '</small></button>'; }).join('') + '</div>';
+      if (pk.tab === 'dolch') h += '<p class="pk-note">The classic Dolch sight-word lists. Each word comes with an example sentence.</p>';
+    } else if (!PACKS.into) {
+      var sie = /(^|[?&])school=sie\b/.test(location.search);
+      h += '<div class="pk-locked"><b>Into Reading-aligned weekly lists</b><p>' + (sie
+        ? 'Open Classroom Screen from SIE Teacher Tools to use these lists.'
+        : 'Ready-made word lists for every week of Into Reading, Grades 1–3, are part of <b>Story Learning Lab Pro</b> (coming soon). Pro teachers see them here after signing in.') + '</p></div>';
+      return h + '<div class="ws-acts"><button data-ws="pkback">Back</button></div></div>';
+    } else {
+      var G = PACKS.into[pk.g] || {}, M = G[pk.m] || { w: {} };
+      h += '<div class="pk-sel"><select data-pk="g">' + Object.keys(PACKS.into).map(function (g) { return '<option value="' + g + '"' + (g === pk.g ? ' selected' : '') + '>Grade ' + g + '</option>'; }).join('') + '</select>' +
+        '<select data-pk="m">' + Object.keys(G).sort(function (a, b) { return a - b; }).map(function (m) { return '<option value="' + m + '"' + (m === pk.m ? ' selected' : '') + '>Module ' + m + ': ' + esc(G[m].n) + '</option>'; }).join('') + '</select>' +
+        '<select data-pk="w">' + ['1', '2', '3', 'B'].filter(function (w) { return M.w[w]; }).map(function (w) { return '<option value="' + w + '"' + (w === pk.w ? ' selected' : '') + '>' + (w === 'B' ? 'Big Idea words' : 'Week ' + w) + '</option>'; }).join('') + '</select></div>';
+      if (pk.w !== 'B') h += '<div class="pk-cats">' + [['P', 'Power Words'], ['C', 'Critical Vocabulary'], ['O', 'Oral Power Words']].map(function (c) { return '<label><input type="checkbox" data-pkcat="' + c[0] + '"' + (pk.cats[c[0]] ? ' checked' : '') + '> ' + c[1] + '</label>'; }).join('') + '</div>';
+      h += '<p class="pk-note">Word lists aligned to HMH Into Reading®. Meanings written by Story Learning Lab. Not affiliated with or endorsed by Houghton Mifflin Harcourt.</p>';
+    }
+    var ws = pkWords();
+    h += '<div class="pk-prev">' + (ws.length ? ws.map(function (x) { return '<span title="' + esc(x[1] || '') + '">' + esc(x[0]) + '</span>'; }).join('') : '<i>No words here. Try another week or tick another word type.</i>') + '</div>' +
+      '<div class="ws-acts"><button class="pk-make" data-ws="pkmake"' + (ws.length ? '' : ' disabled') + '>Make a word set from these ' + ws.length + ' words</button><button data-ws="pkback">Back</button></div><p class="ws-msg">You can edit the words after making the set.</p></div>';
+    return h;
+  }
   function wsNew() { var s = { id: 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: 'New word set', words: [] }; wsAll().unshift(s); wsStore(); return s; }
   function openWordSets(id, cb) {
     closeAll();
     wsCb = cb || null;
+    wsMode = '';
     if (id === null) wsSel = wsNew().id;
     else if (id) wsSel = id;
     else if (!wsGet(wsSel)) wsSel = wsAll()[0] ? wsAll()[0].id : null;
@@ -3446,12 +3505,12 @@ button, select, input, textarea { font: inherit; }
     wsPop.innerHTML = '<div class="ws-head"><b>' + svgIcon('word') + 'Word sets</b><span>Type your words once and use them in every word widget.</span><button class="ws-x" data-ws="close" aria-label="Close">×</button></div>' +
       '<div class="ws-body"><div class="ws-list">' +
       sets.map(function (x) { return '<button class="ws-item' + (x.id === wsSel ? ' on' : '') + '" data-pick="' + x.id + '"><b>' + esc(x.name || 'My words') + '</b><small>' + (x.words || []).length + ' word' + ((x.words || []).length === 1 ? '' : 's') + '</small></button>'; }).join('') +
-      '<button class="ws-add" data-ws="new">＋ New word set</button></div>' +
-      (s ? '<div class="ws-edit"><label>Name<input class="ws-name" maxlength="80" value="' + esc(s.name || '') + '" placeholder="e.g. Week 12 spelling"></label>' +
+      '<button class="ws-add" data-ws="new">＋ New word set</button><button class="ws-add ws-ready" data-ws="packs">＋ From a ready-made list</button></div>' +
+      (wsMode === 'packs' ? packsHTML() : s ? '<div class="ws-edit"><label>Name<input class="ws-name" maxlength="80" value="' + esc(s.name || '') + '" placeholder="e.g. Week 12 spelling"></label>' +
         '<label>Words <small>one per line · add a meaning after a colon, e.g. <i>habitat: where an animal lives</i></small><textarea class="ws-words" spellcheck="false" placeholder="habitat: where an animal lives&#10;predator: an animal that hunts other animals&#10;prey">' + esc(wsText(s.words)) + '</textarea></label>' +
         '<div class="ws-acts"><span class="ws-use">Add to screen:</span><button data-ws="spelling">' + svgIcon('spelling') + 'Spelling check</button><button data-ws="word">' + svgIcon('word') + 'Word of the day</button>' +
         '<button class="ws-del" data-ws="del">Delete set</button></div><p class="ws-msg">' + esc(wsMsg) + '</p></div>'
-        : '<div class="ws-edit ws-empty"><p><b>No word sets yet.</b></p><p>Make a set for this week\'s spelling words, a story\'s vocabulary or a phonics pattern. Then choose it in the Spelling check or Word of the day widgets.</p><button class="go" data-ws="new">＋ Make my first word set</button></div>') +
+        : '<div class="ws-edit ws-empty"><p><b>No word sets yet.</b></p><p>Make a set for this week\'s spelling words, a story\'s vocabulary or a phonics pattern. Then choose it in the Spelling check or Word of the day widgets.</p><button class="go" data-ws="new">＋ Make my first word set</button> <button class="go alt" data-ws="packs">＋ Start from a ready-made list</button></div>') +
       '</div>';
   }
   var wsTyping = null;
@@ -3467,13 +3526,30 @@ button, select, input, textarea { font: inherit; }
     }, 500);
   });
   wsPop.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+  wsPop.addEventListener('change', function (e) {
+    var k = e.target.getAttribute('data-pk'), c = e.target.getAttribute('data-pkcat');
+    if (k === 'g') { pk.g = e.target.value; pk.m = '1'; pk.w = '1'; }
+    else if (k === 'm') { pk.m = e.target.value; pk.w = '1'; }
+    else if (k === 'w') pk.w = e.target.value;
+    else if (c) pk.cats[c] = e.target.checked ? 1 : 0;
+    else return;
+    drawWs();
+  });
   wsPop.addEventListener('click', function (e) {
     e.stopPropagation();
-    var p = e.target.closest('[data-pick]'); if (p) { wsSel = p.getAttribute('data-pick'); drawWs(); return; }
+    var p = e.target.closest('[data-pick]'); if (p) { wsSel = p.getAttribute('data-pick'); wsMode = ''; drawWs(); return; }
+    var pt = e.target.closest('[data-pktab]'); if (pt) { pk.tab = pt.getAttribute('data-pktab'); pk.i = 0; drawWs(); return; }
+    var pi = e.target.closest('[data-pki]'); if (pi) { pk.i = +pi.getAttribute('data-pki'); drawWs(); return; }
     var b = e.target.closest('[data-ws]'); if (!b) return;
     var a = b.getAttribute('data-ws'), s = wsGet(wsSel);
     if (a === 'close') { wsClose(); return; }
-    if (a === 'new') { wsSel = wsNew().id; drawWs(); var nm = wsPop.querySelector('.ws-name'); if (nm) { nm.focus(); nm.select(); } return; }
+    if (a === 'packs') { wsMode = 'packs'; drawWs(); return; }
+    if (a === 'pkback') { wsMode = ''; drawWs(); return; }
+    if (a === 'pkmake') {
+      var nw = wsNew(); nw.name = pkName(); nw.words = pkWords().map(function (x) { return [x[0], x[1]]; });
+      wsStore(); wsCloudSave(nw); wsSel = nw.id; wsMode = ''; drawWs(); return;
+    }
+    if (a === 'new') { wsMode = ''; wsSel = wsNew().id; drawWs(); var nm = wsPop.querySelector('.ws-name'); if (nm) { nm.focus(); nm.select(); } return; }
     if (a === 'del' && s) {
       if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = 'Tap again to delete'; return; }
       var all = wsAll(); all.splice(all.indexOf(s), 1);
@@ -3523,8 +3599,27 @@ button, select, input, textarea { font: inherit; }
       wsStore();
     });
   }
+  /* Into Reading-aligned lists are not in this public file. They come from:
+     - SIE Teacher Tools (private), which passes them in when Classroom Screen opens inside it, or
+     - the content_packs table, which only gives them to signed-in teachers on the Pro plan. */
+  function intoArrived(data) {
+    if (!data || typeof data !== 'object' || !data['1']) return;
+    PACKS.into = data;
+    if (!wsPop.hidden && wsMode === 'packs' && pk.tab === 'into') drawWs();
+  }
+  function loadIntoPack() {
+    if (PACKS.into || !sb || !user) return;
+    sb.from('content_packs').select('data').eq('id', 'into-reading').maybeSingle().then(function (r) { if (r && r.data && r.data.data) intoArrived(r.data.data); });
+  }
+  window.addEventListener('message', function (e) {
+    var host = ''; try { host = new URL(e.origin).hostname; } catch (er) {}
+    if (e.source !== window.parent || !/(^|\.)googleusercontent\.com$/.test(host)) return;
+    if (e.data && e.data.type === 'sll-into-pack') intoArrived(e.data.into);
+  });
+  if (window.parent !== window && /(^|[?&])school=sie\b/.test(location.search)) { try { window.parent.postMessage({ type: 'sll-want-into' }, '*'); } catch (e) {} }
+
   var _wsSignedIn = onSignedIn;
-  onSignedIn = function () { var r = _wsSignedIn.apply(this, arguments); wsCloudPull(); return r; };
+  onSignedIn = function () { var r = _wsSignedIn.apply(this, arguments); wsCloudPull(); loadIntoPack(); return r; };
 
 })();
 </script>
