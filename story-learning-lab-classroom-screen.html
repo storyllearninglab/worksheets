@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Story Learning Lab - Classroom Screen</title>
+<link rel="icon" type="image/png" href="slab-logo-icon.png">
+<link rel="apple-touch-icon" href="slab-logo-icon.png">
 <style>
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; overflow: hidden; }
@@ -714,12 +716,19 @@ button, select, input, textarea { font: inherit; }
 .w-body.c-bar .c-date { font-size: min(24cqh, 3.2cqw); margin: 0; white-space: nowrap; }
 .w-body.c-bar .c-more { font-size: min(20cqh, 2.4cqw); margin: 0; white-space: nowrap; }
 .w-body.c-bar .c-more br { display: none; }
+
+/* Story Learning Lab logo (from Canva) */
+#brand .mark { background: #fff; overflow: hidden; box-shadow: 0 1px 4px rgba(20,40,70,.15); }
+#brand .mark img { width: 100%; height: 100%; object-fit: cover; display: block; }
+#layoutPop.welcome .wl-logo { position: relative; z-index: 1; margin-left: auto; margin-right: 52px; height: 92px; width: auto; border-radius: 12px; background: #fff; padding: 4px 8px; box-shadow: 0 4px 14px rgba(20,40,70,.12); }
+#layoutPop.welcome .wl-head .blob1 { display: none; }
+@media (max-width: 640px) { #layoutPop.welcome .wl-logo { display: none; } }
 </style>
 </head>
 <body>
 <div id="app">
   <div id="stage" class="bg-sky">
-    <div id="brand"><div class="mark"><svg viewBox="0 0 32 32"><rect x="4" y="6" width="24" height="16" rx="3" fill="#fff"/><rect x="7" y="9" width="8" height="5" rx="1.5" fill="#f5a623"/><rect x="17" y="9" width="8" height="10" rx="1.5" fill="#7fb2dd"/><rect x="7" y="16" width="8" height="3" rx="1.5" fill="#7fb2dd"/><rect x="13" y="23" width="6" height="4" fill="#fff"/><rect x="9" y="26" width="14" height="2.5" rx="1.2" fill="#fff"/></svg></div><b>Classroom Screen</b><img id="schoolLogo" hidden alt=""></div>
+    <div id="brand"><div class="mark"><img src="slab-logo-icon.png" alt="Story Learning Lab"></div><b>Classroom Screen</b><img id="schoolLogo" hidden alt=""></div>
     <div id="hint" hidden>Add tools from the bar below.<br><span style="font-weight:500;font-size:.9rem">Drag a tool by its top bar. Resize it from the corner.</span></div>
   </div>
   <div id="dock">
@@ -3535,7 +3544,7 @@ button, select, input, textarea { font: inherit; }
     ['bgpop', 'barpop', 'acctPop', 'classPop', 'menuPop', 'morePop'].forEach(function (id) { var p = document.getElementById(id); if (p) p.hidden = true; });
     lp.classList.add('popcard'); lp.classList.toggle('welcome', true);
     var has = state.widgets.length > 0, g = greeting();
-    lp.innerHTML = '<div class="wl-head"><span class="blob2"></span><span class="blob1"></span>' + svgIcon(g[0]) + '<h3>' + (welcome ? g[1] : 'Templates') + '</h3><button class="wl-x" data-a="close" aria-label="Close">' + svgIcon('plus').replace('<svg', '<svg style="transform:rotate(45deg)"') + '</button></div>' +
+    lp.innerHTML = '<div class="wl-head"><span class="blob2"></span><span class="blob1"></span>' + svgIcon(g[0]) + '<h3>' + (welcome ? g[1] : 'Templates') + '</h3><img class="wl-logo" src="slab-logo.jpg" alt="Story Learning Lab · by Ben Teacher"><button class="wl-x" data-a="close" aria-label="Close">' + svgIcon('plus').replace('<svg', '<svg style="transform:rotate(45deg)"') + '</button></div>' +
       '<div class="wl-body"><div class="wl-sub"><b>Create something new</b><span>' + (has ? 'Opens on a new screen, so this one is kept' : 'Tap a template to set up the whole screen') + '</span></div>' +
       '<div class="lay-grid"><button class="lay-card scratch" data-a="scratch"><span class="plus">' + svgIcon('plus') + '</span><span class="lt"><b>Start from scratch</b><small>' + (has ? 'A new empty screen' : 'An empty screen') + '</small></span></button>' +
       LAYOUTS.map(function (L) { return '<button class="lay-card" data-l="' + L.id + '">' + preview(L) + '<span class="lt"><b>' + esc(L.name) + '</b><small>' + esc(L.desc) + '</small></span></button>'; }).join('') + '</div>' +
