@@ -852,7 +852,7 @@ body { font-family: 'Lexend', 'Segoe UI', system-ui, -apple-system, 'Helvetica N
 
 /* Brain break widget */
 .bb-fill .bb-lab { font-size: min(5cqw, 8cqh); font-weight: 600; color: var(--muted); }
-.bb-fill .bb-time { font-size: min(24cqw, 26cqh); font-weight: 800; color: var(--acc, #5b6cf0); line-height: 1.05; font-variant-numeric: tabular-nums; }
+.bb-fill .bb-time { font-size: min(20cqw, 19cqh); font-weight: 800; color: var(--acc, #5b6cf0); line-height: 1.05; font-variant-numeric: tabular-nums; }
 .bb-fill.off .bb-time { color: #9aa8bb; }
 .bb-fill .bb-sub { font-size: min(3.8cqw, 6cqh); color: var(--muted); }
 /* Brain break overlay */
@@ -913,6 +913,13 @@ body { font-family: 'Lexend', 'Segoe UI', system-ui, -apple-system, 'Helvetica N
 @keyframes aL { from { transform: rotate(-70deg); } to { transform: rotate(-30deg); } } @keyframes aR { from { transform: rotate(70deg); } to { transform: rotate(30deg); } }
 .mv-still .whole { animation: breathe 4s ease-in-out infinite; } .mv-still .armL { transform: rotate(-70deg); } .mv-still .armR { transform: rotate(70deg); }
 @keyframes breathe { 50% { transform: scale(1.03); } }
+
+.bb-fill .bb-state { display: inline-flex; align-items: center; gap: 6px; font-size: min(3.6cqw, 6cqh); font-weight: 700; padding: 3px 10px; border-radius: 999px; background: #eef1f5; color: #5b6b80; margin-bottom: 4px; }
+.bb-fill .bb-state::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.bb-fill .bb-state.run { background: #dcfce7; color: #15803d; } .bb-fill .bb-state.run::before { animation: glow .8s ease-in-out infinite alternate; }
+.bb-fill .bb-state.paused { background: #fef3c7; color: #a16207; }
+.bb-fill .bb-bar { width: min(80%, 320px); height: 6px; border-radius: 999px; background: #eef1f5; overflow: hidden; margin: 6px 0; }
+.bb-fill .bb-bar i { display: block; height: 100%; background: var(--acc, #5b6cf0); border-radius: 999px; transition: width 1s linear; }
 </style>
 </head>
 <body>
@@ -2391,12 +2398,12 @@ body { font-family: 'Lexend', 'Segoe UI', system-ui, -apple-system, 'Helvetica N
   // ---------- Brain break: every few minutes the whole screen pauses for a movement break ----------
   function mountBrain(body, wd, save) {
     var D = wd.data;
-    var fill = el('div', 'fill bb-fill', '<div class="bb-lab"></div><div class="bb-time"></div><div class="bb-sub"></div>');
+    var fill = el('div', 'fill bb-fill', '<div class="bb-state"></div><div class="bb-lab"></div><div class="bb-time"></div><div class="bb-bar"><i></i></div><div class="bb-sub"></div>');
     var mini = el('div', 'mini');
     body.appendChild(fill); body.appendChild(mini);
     function opts(list, cur, suf) { return list.map(function (v) { return '<option value="' + v + '"' + (+cur === v ? ' selected' : '') + '>' + v + suf + '</option>'; }).join(''); }
     function bar() {
-      mini.innerHTML = '<button class="go" data-a="go">' + (D.on ? 'Pause' : 'Start') + '</button><button data-a="now">Break now</button>' +
+      mini.innerHTML = (D.on ? '<button data-a="go">Stop</button>' : '<button class="go" data-a="go">' + (D.left ? 'Resume' : 'Start') + '</button>') + '<button data-a="now">Break now</button>' +
         '<select data-k="every" aria-label="How often">' + opts([5, 10, 15, 20, 25, 30, 45, 60], D.every, ' min apart') + '</select>' +
         '<select data-k="len" aria-label="How long">' + opts([1, 2, 3, 4, 5], D.len, ' min break') + '</select>' +
         '<select data-k="style" aria-label="Kind of break"><option value="robot"' + (D.style === 'robot' ? ' selected' : '') + '>Dancing robot</option><option value="stretch"' + (D.style === 'stretch' ? ' selected' : '') + '>Stretch break</option><option value="pause"' + (D.style === 'pause' ? ' selected' : '') + '>Pause screen</option></select>' +
@@ -2405,16 +2412,19 @@ body { font-family: 'Lexend', 'Segoe UI', system-ui, -apple-system, 'Helvetica N
     function fmt(ms) { var t = Math.max(0, Math.ceil(ms / 1000)), m = Math.floor(t / 60), s2 = t % 60; return m + ':' + (s2 < 10 ? '0' : '') + s2; }
     var warned = false;
     function tick() {
-      var lab = fill.querySelector('.bb-lab'), tm = fill.querySelector('.bb-time'), sub = fill.querySelector('.bb-sub');
+      var lab = fill.querySelector('.bb-lab'), tm = fill.querySelector('.bb-time'), sub = fill.querySelector('.bb-sub'), st = fill.querySelector('.bb-state'), pr = fill.querySelector('.bb-bar i');
+      st.className = 'bb-state ' + (window.__bbOpen ? 'run' : D.on ? 'run' : D.left ? 'paused' : 'off');
+      st.textContent = window.__bbOpen ? 'On a break' : D.on ? 'Running' : D.left ? 'Stopped' : 'Not started';
+      pr.style.width = D.on ? Math.max(0, Math.min(100, 100 - (D.nextAt - Date.now()) / (D.every * 600))) + '%' : D.left ? (100 - D.left / (D.every * 600)) + '%' : '0%';
       var style = { robot: 'Dancing robot', stretch: 'Stretch break', pause: 'Pause screen' }[D.style] || 'Dancing robot';
       if (window.__bbOpen) { lab.textContent = 'Brain break!'; tm.textContent = '🎉'; sub.textContent = style; return; }
-      if (!D.on) { lab.textContent = 'Next brain break'; tm.textContent = fmt((D.left || D.every * 60000)); sub.textContent = 'Every ' + D.every + ' min · ' + D.len + ' min ' + style.toLowerCase() + ' · press Start'; fill.classList.add('off'); return; }
+      if (!D.on) { lab.textContent = D.left ? 'Stopped with' : 'Brain break every ' + D.every + ' min'; tm.textContent = fmt((D.left || D.every * 60000)); sub.textContent = D.left ? 'left · press Resume' : D.len + ' min ' + style.toLowerCase() + ' · press Start'; fill.classList.add('off'); return; }
       fill.classList.remove('off');
       var rem = D.nextAt - Date.now();
       if (rem <= 10500 && rem > 0 && !warned) { warned = true; if (window.__bbWarn) window.__bbWarn(); }
       if (rem <= 0) {
         warned = false;
-        if (rem < -120000) { D.nextAt = Date.now() + D.every * 60000; save(); }   /* the screen was closed for a while: just start counting again */
+        if (rem < -15 * 60000) { D.nextAt = Date.now() + D.every * 60000; save(); }   /* the screen was closed for a long time: start counting again */
         else if (window.__bbOpen === undefined || !window.__bbOpen) { if (window.__bbStart) window.__bbStart(D, function () { D.nextAt = Date.now() + D.every * 60000; save(); }); }
       }
       lab.textContent = 'Next brain break in'; tm.textContent = fmt(rem); sub.textContent = D.len + ' min ' + style.toLowerCase() + ' · every ' + D.every + ' min';
