@@ -844,6 +844,11 @@ body { font-family: 'Lexend', 'Segoe UI', system-ui, -apple-system, 'Helvetica N
 .yt-err { margin: 0; min-height: 1em; color: #c92a2a; font-size: .8rem; }
 .yt-find { display: flex; gap: 14px; font-size: .82rem; } .yt-find a { color: var(--acc, #5b6cf0); font-weight: 600; text-decoration: none; }
 #app.dark .yt-empty { background: #172033; }
+
+/* the timer ring sizes itself to the space left above the buttons */
+.fill:has(> .t-ring) { container-type: size; }
+.fill > .t-ring { width: min(94cqw, 94cqh) !important; }
+.fill > .t-ring .t-time { font-size: min(20cqw, 20cqh) !important; }
 </style>
 </head>
 <body>
@@ -3040,6 +3045,8 @@ body { font-family: 'Lexend', 'Segoe UI', system-ui, -apple-system, 'Helvetica N
     { id: 'test', e: '📝', name: 'Test time', desc: 'Big timer, noise meter, traffic light and a quiet-work reminder', bg: 'paper', w: [
       ['timer', .01, .02, .52, .62, { total: 1800 }], ['noise', .54, .02, .45, .45, { limit: 40 }], ['light', .54, .49, .2, .47],
       ['note', .01, .66, .52, .30, { text: 'Test time 🤫 Work on your own. Check your answers. Put your hand up if you need help.', c: '#fff6c7' }], ['symbol', .75, .49, .24, .47, { s: 0 }]] },
+    { id: 'video', e: '🎬', name: 'Video lesson', desc: 'YouTube or YouTube Kids video, a question to talk about, sentence frames and a timer', bg: 'aurora', w: [
+      ['video', .01, .02, .58, .94], ['question', .60, .02, .39, .29], ['frames', .60, .33, .39, .26, { set: 'opinion' }], ['timer', .60, .61, .39, .35, { total: 120 }]] },
     { id: 'group', e: '👥', name: 'Group work', desc: 'Groups, timer, voice level, task list and team points', bg: 'forest', w: [
       ['groups', .01, .02, .45, .52], ['timer', .47, .02, .25, .52], ['voice', .73, .02, .26, .52, { v: 3 }],
       ['points', .01, .56, .45, .40], ['tasks', .47, .56, .52, .40, { items: [{ t: 'Read the task together', done: false }, { t: 'Share your ideas', done: false }, { t: 'Write your answer', done: false }, { t: 'Get ready to present', done: false }] }]] },
