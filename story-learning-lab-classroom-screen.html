@@ -722,6 +722,17 @@ button, select, input, textarea { font: inherit; }
 #brand .mark img { width: 100%; height: 100%; object-fit: cover; display: block; }
 #layoutPop.welcome .wl-logo { position: relative; z-index: 1; margin-left: auto; margin-right: 52px; height: 92px; width: auto; border-radius: 12px; background: #fff; padding: 4px 8px; box-shadow: 0 4px 14px rgba(20,40,70,.12); }
 @media (max-width: 640px) { #layoutPop.welcome .wl-logo { display: none; } }
+
+/* welcome screen: the list scrolls inside the box so the bottom note and tick box can always be reached */
+#layoutPop.welcome:not([hidden]) { display: flex; flex-direction: column; }
+#layoutPop.welcome .wl-head { flex: none; }
+#layoutPop.welcome .wl-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+@media (max-height: 900px) {
+  #layoutPop.welcome .wl-head { padding: 16px 24px 14px; }
+  #layoutPop.welcome .wl-head h3 { font-size: 1.6rem; }
+  #layoutPop.welcome .wl-body { padding: 14px 24px 16px; }
+  #layoutPop .lay-card .lp { aspect-ratio: 16/8; }
+}
 </style>
 </head>
 <body>
