@@ -849,6 +849,70 @@ body { font-family: 'Lexend', 'Segoe UI', system-ui, -apple-system, 'Helvetica N
 .fill:has(> .t-ring) { container-type: size; }
 .fill > .t-ring { width: min(94cqw, 94cqh) !important; }
 .fill > .t-ring .t-time { font-size: min(20cqw, 20cqh) !important; }
+
+/* Brain break widget */
+.bb-fill .bb-lab { font-size: min(5cqw, 8cqh); font-weight: 600; color: var(--muted); }
+.bb-fill .bb-time { font-size: min(24cqw, 26cqh); font-weight: 800; color: var(--acc, #5b6cf0); line-height: 1.05; font-variant-numeric: tabular-nums; }
+.bb-fill.off .bb-time { color: #9aa8bb; }
+.bb-fill .bb-sub { font-size: min(3.8cqw, 6cqh); color: var(--muted); }
+/* Brain break overlay */
+#bbOverlay { position: absolute; inset: 0; z-index: 200; display: flex; align-items: center; justify-content: center; gap: 4vw; padding: 3vw; color: #fff; overflow: hidden;
+  background: radial-gradient(at 20% 20%, #8b5cf6 0, transparent 50%), radial-gradient(at 85% 80%, #06b6d4 0, transparent 50%), radial-gradient(at 80% 10%, #f472b6 0, transparent 40%), #312e81; animation: bbIn .45s ease-out; }
+#bbOverlay.stretch { background: radial-gradient(at 20% 20%, #34d399 0, transparent 50%), radial-gradient(at 85% 80%, #60a5fa 0, transparent 50%), #134e4a; }
+#bbOverlay.pause { background: radial-gradient(at 30% 30%, #475569 0, transparent 55%), #1e293b; }
+#bbOverlay.bye { animation: bbOut .4s ease-in forwards; }
+@keyframes bbIn { from { opacity: 0; transform: scale(1.04); } to { opacity: 1; transform: none; } }
+@keyframes bbOut { to { opacity: 0; transform: scale(.98); } }
+#bbOverlay .bb-art { width: min(38vw, 62vh); flex: none; }
+#bbOverlay .bb-side { display: flex; flex-direction: column; align-items: flex-start; gap: 2.2vh; max-width: 46vw; }
+#bbOverlay .bb-kicker { font-size: clamp(16px, 2.4vw, 30px); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; opacity: .85; }
+#bbOverlay .bb-move { font-size: clamp(34px, 6vw, 92px); font-weight: 800; line-height: 1.05; text-shadow: 0 6px 30px rgba(0,0,0,.25); animation: bbPop .5s cubic-bezier(.2,.9,.3,1.3); }
+@keyframes bbPop { from { transform: scale(.8); opacity: 0; } to { transform: none; opacity: 1; } }
+#bbOverlay .bb-count { font-size: clamp(28px, 4vw, 60px); font-weight: 800; font-variant-numeric: tabular-nums; background: rgba(255,255,255,.16); border-radius: 999px; padding: .1em .6em; }
+#bbOverlay .bb-btns { display: flex; gap: 10px; flex-wrap: wrap; }
+#bbOverlay .bb-btns button { border: 0; border-radius: 14px; padding: 12px 20px; font: inherit; font-size: 1rem; font-weight: 700; cursor: pointer; background: rgba(255,255,255,.18); color: #fff; backdrop-filter: blur(6px); }
+#bbOverlay .bb-btns button.main { background: #fff; color: #312e81; }
+#bbOverlay .confetti { position: absolute; width: 12px; height: 18px; top: -20px; border-radius: 3px; animation: bbFall linear infinite; opacity: .85; }
+@keyframes bbFall { to { transform: translateY(110vh) rotate(720deg); } }
+#bbWarn { position: absolute; top: 70px; left: 50%; transform: translateX(-50%); z-index: 150; background: #312e81; color: #fff; padding: 10px 18px; border-radius: 999px; font-weight: 700; box-shadow: 0 10px 30px rgba(49,46,129,.35); animation: bbPop .4s; }
+@media (max-aspect-ratio: 1/1) { #bbOverlay { flex-direction: column; } #bbOverlay .bb-side { align-items: center; text-align: center; max-width: 90vw; } #bbOverlay .bb-art { width: min(60vw, 42vh); } }
+/* the robot (our own drawing) and its moves */
+.rbt * { transform-box: view-box; }
+.rbt .whole { transform-origin: 100px 250px; }
+.rbt .armL { transform-origin: 64px 132px; } .rbt .armR { transform-origin: 136px 132px; }
+.rbt .legL { transform-origin: 84px 196px; } .rbt .legR { transform-origin: 116px 196px; }
+.rbt .head { transform-origin: 100px 110px; }
+.rbt .eye { transform-origin: center; transform-box: fill-box; animation: blink 4s infinite; }
+.rbt .chest { transform-origin: center; transform-box: fill-box; animation: glow 1s ease-in-out infinite alternate; }
+@keyframes blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+@keyframes glow { to { transform: scale(1.25); opacity: .7; } }
+.mv-wave .whole { animation: bob .5s ease-in-out infinite alternate; }
+.mv-wave .armL { animation: wL .5s ease-in-out infinite alternate; } .mv-wave .armR { animation: wR .5s ease-in-out infinite alternate-reverse; }
+@keyframes wL { from { transform: rotate(20deg); } to { transform: rotate(80deg); } }
+@keyframes wR { from { transform: rotate(-20deg); } to { transform: rotate(-80deg); } }
+@keyframes bob { to { transform: translateY(-10px); } }
+.mv-disco .whole { animation: sway .9s ease-in-out infinite alternate; }
+.mv-disco .armR { animation: dR .45s steps(1) infinite; } .mv-disco .armL { animation: dL .45s steps(1) infinite; }
+.mv-disco .head { animation: tilt .45s steps(1) infinite; }
+@keyframes dR { 0% { transform: rotate(-65deg); } 50% { transform: rotate(30deg); } }
+@keyframes dL { 0% { transform: rotate(-40deg); } 50% { transform: rotate(-10deg); } }
+@keyframes sway { from { transform: rotate(-6deg); } to { transform: rotate(6deg); } }
+@keyframes tilt { 0% { transform: rotate(-8deg); } 50% { transform: rotate(8deg); } }
+.mv-robot .armL { animation: rbL 1.6s steps(1) infinite; } .mv-robot .armR { animation: rbR 1.6s steps(1) infinite; } .mv-robot .head { animation: tilt 1.6s steps(1) infinite; }
+@keyframes rbL { 0% { transform: rotate(0); } 25% { transform: rotate(-90deg); } 50% { transform: rotate(90deg); } 75% { transform: rotate(0); } }
+@keyframes rbR { 0% { transform: rotate(90deg); } 25% { transform: rotate(0); } 50% { transform: rotate(0); } 75% { transform: rotate(-90deg); } }
+.mv-jump .whole { animation: jump .55s cubic-bezier(.3,0,.4,1) infinite; }
+.mv-jump .armL { transform: rotate(75deg); } .mv-jump .armR { transform: rotate(-75deg); }
+.mv-jump .legL { animation: kL .55s infinite; } .mv-jump .legR { animation: kR .55s infinite; }
+@keyframes jump { 0%, 100% { transform: translateY(0) scaleY(.96); } 45% { transform: translateY(-38px) scaleY(1.03); } }
+@keyframes kL { 45% { transform: rotate(14deg); } } @keyframes kR { 45% { transform: rotate(-14deg); } }
+.mv-march .legL { animation: mL .5s ease-in-out infinite alternate; } .mv-march .legR { animation: mL .5s ease-in-out infinite alternate-reverse; }
+.mv-march .armL { animation: aL .5s ease-in-out infinite alternate-reverse; } .mv-march .armR { animation: aR .5s ease-in-out infinite alternate; }
+.mv-march .whole { animation: bob .25s ease-in-out infinite alternate; }
+@keyframes mL { from { transform: rotate(-22deg); } to { transform: rotate(22deg); } }
+@keyframes aL { from { transform: rotate(-70deg); } to { transform: rotate(-30deg); } } @keyframes aR { from { transform: rotate(70deg); } to { transform: rotate(30deg); } }
+.mv-still .whole { animation: breathe 4s ease-in-out infinite; } .mv-still .armL { transform: rotate(-70deg); } .mv-still .armR { transform: rotate(70deg); }
+@keyframes breathe { 50% { transform: scale(1.03); } }
 </style>
 </head>
 <body>
@@ -947,6 +1011,7 @@ body { font-family: 'Lexend', 'Segoe UI', system-ui, -apple-system, 'Helvetica N
     story: { title: 'Story map', color: '#6741d9', w: 560, h: 400, data: { layout: 'map', title: '', text: {}, nohints: false }, mount: mountStory },
     breathe: { title: 'Breathing', color: '#1c7ed6', w: 360, h: 380, data: { pat: 'calm', rounds: 5, col: '#4dabf7' }, mount: mountBreathing },
     mystery: { title: 'Mystery picture', color: '#e8590c', w: 420, h: 440, data: { topic: 'animals', idx: 0, n: 4, open: [], showAns: false, img: '', answer: '' }, mount: mountMystery },
+    brain: { title: 'Brain break', color: '#7048e8', w: 340, h: 320, data: { every: 20, len: 2, style: 'robot', music: true, on: false, nextAt: 0, left: 0 }, mount: mountBrain },
     video: { title: 'Video', color: '#e03131', w: 560, h: 400, data: { list: [], cur: 0 }, mount: mountVideo },
     picture: { title: 'Picture prompt', color: '#0c8599', w: 560, h: 330, data: { q: 0, all: false, img: '' }, mount: mountPicture },
     phonics: { title: 'Phonics sound of the day', color: '#c2255c', w: 440, h: 330, data: { s: 5 }, mount: mountPhonics },
@@ -2322,6 +2387,60 @@ body { font-family: 'Lexend', 'Segoe UI', system-ui, -apple-system, 'Helvetica N
     ['What will happen next?', 'I think … will …']
   ];
 
+
+  // ---------- Brain break: every few minutes the whole screen pauses for a movement break ----------
+  function mountBrain(body, wd, save) {
+    var D = wd.data;
+    var fill = el('div', 'fill bb-fill', '<div class="bb-lab"></div><div class="bb-time"></div><div class="bb-sub"></div>');
+    var mini = el('div', 'mini');
+    body.appendChild(fill); body.appendChild(mini);
+    function opts(list, cur, suf) { return list.map(function (v) { return '<option value="' + v + '"' + (+cur === v ? ' selected' : '') + '>' + v + suf + '</option>'; }).join(''); }
+    function bar() {
+      mini.innerHTML = '<button class="go" data-a="go">' + (D.on ? 'Pause' : 'Start') + '</button><button data-a="now">Break now</button>' +
+        '<select data-k="every" aria-label="How often">' + opts([5, 10, 15, 20, 25, 30, 45, 60], D.every, ' min apart') + '</select>' +
+        '<select data-k="len" aria-label="How long">' + opts([1, 2, 3, 4, 5], D.len, ' min break') + '</select>' +
+        '<select data-k="style" aria-label="Kind of break"><option value="robot"' + (D.style === 'robot' ? ' selected' : '') + '>Dancing robot</option><option value="stretch"' + (D.style === 'stretch' ? ' selected' : '') + '>Stretch break</option><option value="pause"' + (D.style === 'pause' ? ' selected' : '') + '>Pause screen</option></select>' +
+        '<button data-a="music" class="' + (D.music ? 'on' : '') + '">♪ Music</button>';
+    }
+    function fmt(ms) { var t = Math.max(0, Math.ceil(ms / 1000)), m = Math.floor(t / 60), s2 = t % 60; return m + ':' + (s2 < 10 ? '0' : '') + s2; }
+    var warned = false;
+    function tick() {
+      var lab = fill.querySelector('.bb-lab'), tm = fill.querySelector('.bb-time'), sub = fill.querySelector('.bb-sub');
+      var style = { robot: 'Dancing robot', stretch: 'Stretch break', pause: 'Pause screen' }[D.style] || 'Dancing robot';
+      if (window.__bbOpen) { lab.textContent = 'Brain break!'; tm.textContent = '🎉'; sub.textContent = style; return; }
+      if (!D.on) { lab.textContent = 'Next brain break'; tm.textContent = fmt((D.left || D.every * 60000)); sub.textContent = 'Every ' + D.every + ' min · ' + D.len + ' min ' + style.toLowerCase() + ' · press Start'; fill.classList.add('off'); return; }
+      fill.classList.remove('off');
+      var rem = D.nextAt - Date.now();
+      if (rem <= 10500 && rem > 0 && !warned) { warned = true; if (window.__bbWarn) window.__bbWarn(); }
+      if (rem <= 0) {
+        warned = false;
+        if (rem < -120000) { D.nextAt = Date.now() + D.every * 60000; save(); }   /* the screen was closed for a while: just start counting again */
+        else if (window.__bbOpen === undefined || !window.__bbOpen) { if (window.__bbStart) window.__bbStart(D, function () { D.nextAt = Date.now() + D.every * 60000; save(); }); }
+      }
+      lab.textContent = 'Next brain break in'; tm.textContent = fmt(rem); sub.textContent = D.len + ' min ' + style.toLowerCase() + ' · every ' + D.every + ' min';
+    }
+    mini.addEventListener('change', function (e) {
+      var k = e.target.dataset.k; if (!k) return;
+      D[k] = k === 'style' ? e.target.value : +e.target.value;
+      if (k === 'every') { if (D.on) D.nextAt = Date.now() + D.every * 60000; else D.left = 0; }
+      save(); tick();
+    });
+    mini.addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      if (window.__bbUnlock) window.__bbUnlock();
+      var a = b.dataset.a;
+      if (a === 'go') {
+        if (D.on) { D.left = Math.max(1000, D.nextAt - Date.now()); D.on = false; }
+        else { D.nextAt = Date.now() + (D.left || D.every * 60000); D.left = 0; D.on = true; warned = false; }
+        save(); bar(); tick();
+      } else if (a === 'now') { if (window.__bbStart) window.__bbStart(D, function () { if (D.on) D.nextAt = Date.now() + D.every * 60000; save(); }); }
+      else if (a === 'music') { D.music = !D.music; save(); bar(); }
+    });
+    bar(); tick();
+    var iv = setInterval(tick, 1000);
+    return function () { clearInterval(iv); };
+  }
+
   // ---------- Video (YouTube and YouTube Kids links) ----------
   /* Paste a link from YouTube or YouTube Kids. Videos play in YouTube's privacy-enhanced player (youtube-nocookie.com),
      only after you press play, and without other channels' suggestions at the end. The list is kept with this screen. */
@@ -3410,6 +3529,7 @@ body { font-family: 'Lexend', 'Segoe UI', system-ui, -apple-system, 'Helvetica N
 
   // ================= v2 look: floating toolbar, ⋮ menu, selection toolbar, patterned backgrounds, start screen, several screens =================
   var IC = {
+    brain: ['#d0bfff', '<path d="M12 3v2.5"/><circle cx="12" cy="2.6" r="1.1"/><rect class="f" x="5" y="5.5" width="14" height="10" rx="3.5"/><rect x="5" y="5.5" width="14" height="10" rx="3.5"/><path d="M9.5 10h.01M14.5 10h.01" stroke-width="2.6"/><path d="M10 12.8h4"/><path d="M8 15.5v2.5M16 15.5v2.5M5 18.5h14"/>'],
     video: ['#ffc9c9', '<rect class="f" x="3" y="5.5" width="18" height="13" rx="3.5"/><rect x="3" y="5.5" width="18" height="13" rx="3.5"/><path d="M10.3 9.3v5.4l4.7-2.7z"/>'],
     viewer: ['#b9c6ff', '<path class="f" d="M4 5.5C6.5 4.5 9.5 4.5 12 6v13c-2.5-1.5-5.5-1.5-8-.5z"/><path d="M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5v13c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5zM12 6v13"/>'],
     timer: ['#ffd27a', '<path class="f" d="M8 18h8l-4-3.2z"/><path d="M6.5 3.5h11M6.5 20.5h11M7.5 3.5c0 4.2 4.5 5.3 4.5 8.5s-4.5 4.3-4.5 8.5M16.5 3.5c0 4.2-4.5 5.3-4.5 8.5s4.5 4.3 4.5 8.5"/>'],
@@ -3475,7 +3595,7 @@ body { font-family: 'Lexend', 'Segoe UI', system-ui, -apple-system, 'Helvetica N
     var a = ac || (IC[k] ? IC[k][0] : '');
     return '<svg class="ico" viewBox="0 0 24 24"' + (a ? ' style="--ac:' + a + '"' : '') + ' aria-hidden="true">' + d + '</svg>';
   }
-  var LABEL = { viewer: 'Book / PDF', video: 'Video', timer: 'Timer', names: 'Names', groups: 'Groups', noise: 'Noise', light: 'Traffic light', symbol: 'Work symbol', clock: 'Clock', weather: 'Weather', word: 'Word', frames: 'Frames', feelings: 'Feelings', timetable: 'Timetable', tasks: 'Task list', dice: 'Dice', read: 'Read aloud', phonics: 'Phonics', builder: 'Word builder', picture: 'Picture prompt', spelling: 'Spelling', story: 'Story map', question: 'Question', voice: 'Voice level', mystery: 'Mystery picture', breathe: 'Breathing', points: 'Points', draw: 'Draw', note: 'Note' };
+  var LABEL = { viewer: 'Book / PDF', video: 'Video', brain: 'Brain break', timer: 'Timer', names: 'Names', groups: 'Groups', noise: 'Noise', light: 'Traffic light', symbol: 'Work symbol', clock: 'Clock', weather: 'Weather', word: 'Word', frames: 'Frames', feelings: 'Feelings', timetable: 'Timetable', tasks: 'Task list', dice: 'Dice', read: 'Read aloud', phonics: 'Phonics', builder: 'Word builder', picture: 'Picture prompt', spelling: 'Spelling', story: 'Story map', question: 'Question', voice: 'Voice level', mystery: 'Mystery picture', breathe: 'Breathing', points: 'Points', draw: 'Draw', note: 'Note' };
   var ORDER = Object.keys(LABEL).filter(function (k) { return DEFS[k]; });
   var PIN_KEY = 'sll-cs-pins', DEFAULT_PINS = ['viewer', 'timer', 'names', 'groups', 'noise', 'light', 'clock', 'word', 'frames', 'timetable'];
   function getPins() { try { var p = JSON.parse(localStorage.getItem(PIN_KEY)); if (Array.isArray(p) && p.length) return p.filter(function (k) { return DEFS[k]; }); } catch (e) {} return DEFAULT_PINS.slice(); }
@@ -4150,6 +4270,74 @@ body { font-family: 'Lexend', 'Segoe UI', system-ui, -apple-system, 'Helvetica N
     look.pics = b.dataset.pics; applyLook(); if (look.pics === 'emoji') unswapArt(); else swapArt(); drawBg();
   });
   drawBg();
+
+
+  // ================= Brain break overlay (dancing robot, stretch break or pause screen) =================
+  var ROBOT = '<svg class="rbt" viewBox="0 0 200 260" aria-hidden="true"><g class="whole" stroke="#1e293b" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">' +
+    '<g class="legL"><rect x="76" y="192" width="16" height="44" rx="8" fill="#cbd5e1"/><rect x="64" y="230" width="32" height="14" rx="7" fill="ACC"/></g>' +
+    '<g class="legR"><rect x="108" y="192" width="16" height="44" rx="8" fill="#cbd5e1"/><rect x="104" y="230" width="32" height="14" rx="7" fill="ACC"/></g>' +
+    '<g class="armL"><rect x="22" y="125" width="44" height="14" rx="7" fill="#cbd5e1"/><circle cx="20" cy="132" r="11" fill="ACC"/></g>' +
+    '<g class="armR"><rect x="134" y="125" width="44" height="14" rx="7" fill="#cbd5e1"/><circle cx="180" cy="132" r="11" fill="ACC"/></g>' +
+    '<rect x="60" y="116" width="80" height="80" rx="22" fill="ACC"/><rect x="74" y="160" width="52" height="22" rx="8" fill="#fff" opacity=".35" stroke="none"/>' +
+    '<circle class="chest" cx="100" cy="140" r="9" fill="#ffd45c" stroke-width="3"/>' +
+    '<g class="head"><path d="M100 18v20" /><circle cx="100" cy="14" r="7" fill="#ffd45c"/><rect x="92" y="104" width="16" height="14" fill="#94a3b8"/>' +
+    '<rect x="52" y="36" width="96" height="72" rx="24" fill="#eef2f7"/><rect x="40" y="58" width="12" height="26" rx="6" fill="ACC"/><rect x="148" y="58" width="12" height="26" rx="6" fill="ACC"/>' +
+    '<rect x="66" y="50" width="68" height="44" rx="14" fill="#1e293b"/><circle class="eye" cx="86" cy="68" r="7" fill="#7cf0ff" stroke="none"/><circle class="eye" cx="114" cy="68" r="7" fill="#7cf0ff" stroke="none"/>' +
+    '<path d="M88 82q12 8 24 0" stroke="#7cf0ff" stroke-width="4" fill="none"/></g></g></svg>';
+  var BB_MOVES = {
+    robot: [['wave', 'Wave your arms!'], ['disco', 'Disco point! Up and down!'], ['march', 'March on the spot!'], ['robot', 'Robot arms! Stiff and slow.'], ['jump', 'Jump, jump, jump!']],
+    stretch: [['still', 'Reach up to the sky'], ['wave', 'Roll your shoulders'], ['still', 'Touch your toes'], ['disco', 'Twist left and right'], ['march', 'Shake your hands and feet'], ['still', 'Take three big breaths']],
+    pause: [['still', 'Eyes on the teacher']]
+  };
+  var bbAudio = null, bbMusicT = null;
+  window.__bbUnlock = function () { try { if (!bbAudio) bbAudio = new (window.AudioContext || window.webkitAudioContext)(); if (bbAudio.state === 'suspended') bbAudio.resume(); } catch (e) {} };
+  function bbBeat(on) {
+    clearInterval(bbMusicT); bbMusicT = null;
+    if (!on || !bbAudio) return;
+    var step = 0, notes = [196, 196, 233, 262, 196, 196, 294, 262], ctx = bbAudio;
+    function tone(f, t, len, type, vol) { var o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + len); o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + len); }
+    function kick(t) { var o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(45, t + .15); g.gain.setValueAtTime(.5, t); g.gain.exponentialRampToValueAtTime(.001, t + .18); o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + .2); }
+    function hat(t) { var b = ctx.createBuffer(1, 2205, 44100), d = b.getChannelData(0); for (var i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length); var s2 = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); f.type = 'highpass'; f.frequency.value = 6000; g.gain.value = .12; s2.buffer = b; s2.connect(f); f.connect(g); g.connect(ctx.destination); s2.start(t); }
+    bbMusicT = setInterval(function () {
+      var t = ctx.currentTime + .02;
+      if (step % 2 === 0) kick(t); else hat(t);
+      tone(notes[step % 8], t, .22, 'square', .05);
+      if (step % 4 === 2) tone(notes[(step + 3) % 8] * 2, t, .12, 'triangle', .05);
+      step++;
+    }, 250);
+  }
+  function chime() { if (!bbAudio) return; var t = bbAudio.currentTime; [660, 880, 1320].forEach(function (f, i) { var o = bbAudio.createOscillator(), g = bbAudio.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(.18, t + i * .15); g.gain.exponentialRampToValueAtTime(.001, t + i * .15 + .6); o.connect(g); g.connect(bbAudio.destination); o.start(t + i * .15); o.stop(t + i * .15 + .7); }); }
+  window.__bbOpen = false;
+  window.__bbWarn = function () {
+    if (document.getElementById('bbWarn')) return;
+    var w = el('div', '', '🤖 Brain break in 10 seconds…'); w.id = 'bbWarn'; appEl.appendChild(w);
+    setTimeout(function () { w.remove(); }, 9000);
+  };
+  window.__bbStart = function (D, onDone) {
+    if (window.__bbOpen) return;
+    window.__bbOpen = true;
+    var w0 = document.getElementById('bbWarn'); if (w0) w0.remove();
+    var style = D.style || 'robot', moves = BB_MOVES[style] || BB_MOVES.robot, len = (D.len || 2) * 60000, end = Date.now() + len, mi2 = 0;
+    var ov = el('div', style); ov.id = 'bbOverlay';
+    var acc = getComputedStyle(appEl).getPropertyValue('--acc').trim() || '#5b6cf0';
+    var art = style === 'stretch' && ART && ART['🧘'] ? ART['🧘'].replace('class="art"', 'class="art" style="width:100%;height:auto"') : ROBOT.replace(/ACC/g, acc);
+    ov.innerHTML = '<div class="bb-art">' + art + '</div><div class="bb-side"><div class="bb-kicker">' + (style === 'pause' ? 'Pause' : style === 'stretch' ? 'Stretch break' : 'Brain break · copy the robot!') + '</div>' +
+      '<div class="bb-move"></div><div class="bb-count"></div><div class="bb-btns"><button data-b="more">+1 min</button><button class="main" data-b="end">Back to work</button></div></div>';
+    if (style !== 'pause') for (var c = 0; c < 18; c++) { var cf = el('i', 'confetti'); cf.style.cssText = 'left:' + (Math.random() * 100) + '%;background:' + ['#ffd45c', '#f472b6', '#7cf0ff', '#a3e635', '#fff'][c % 5] + ';animation-duration:' + (4 + Math.random() * 5) + 's;animation-delay:' + (-Math.random() * 6) + 's'; ov.appendChild(cf); }
+    appEl.appendChild(ov);
+    var svg = ov.querySelector('.rbt'), moveEl = ov.querySelector('.bb-move'), cnt = ov.querySelector('.bb-count');
+    function setMove() { var m = moves[mi2 % moves.length]; if (svg) svg.setAttribute('class', 'rbt mv-' + m[0]); moveEl.textContent = m[1]; moveEl.style.animation = 'none'; void moveEl.offsetWidth; moveEl.style.animation = ''; mi2++; }
+    setMove();
+    var mvT = setInterval(setMove, style === 'robot' ? 10000 : 15000);
+    if (D.music && style !== 'pause') { window.__bbUnlock(); bbBeat(true); }
+    function close() {
+      clearInterval(mvT); clearInterval(cdT); bbBeat(false); chime();
+      moveEl.textContent = 'Great job! Back to work 👏'; if (svg) svg.setAttribute('class', 'rbt mv-wave');
+      setTimeout(function () { ov.classList.add('bye'); setTimeout(function () { ov.remove(); window.__bbOpen = false; if (onDone) onDone(); }, 400); }, 1400);
+    }
+    var cdT = setInterval(function () { var r = end - Date.now(); var t = Math.max(0, Math.ceil(r / 1000)); cnt.textContent = Math.floor(t / 60) + ':' + ('0' + t % 60).slice(-2); if (r <= 0) close(); }, 250);
+    ov.addEventListener('click', function (e) { var b = e.target.closest('[data-b]'); if (!b) return; if (b.dataset.b === 'more') end += 60000; else { end = Date.now(); } });
+  };
 
 })();
 </script>
