@@ -668,8 +668,9 @@ button, select, input, textarea { font: inherit; }
 #app.embedded #brand { display: none; }
 .cbtn.modebtn { width: auto; padding: 0 14px 0 10px; gap: 6px; display: flex; align-items: center; font: inherit; font-size: .9rem; font-weight: 700; color: #33465a; }
 .cbtn.modebtn .ico { width: 20px; height: 20px; }
-#app.show .cbtn.modebtn { background: #33465a; color: #fff; border-color: #33465a; }
-#app.show .cbtn.modebtn .ico { stroke: #fff; }
+#app.show .cbtn.modebtn:not(.fitbtn) { background: #33465a; color: #fff; border-color: #33465a; }
+#app.show .cbtn.modebtn:not(.fitbtn) .ico { stroke: #fff; }
+@media (max-width: 700px) { .cbtn.modebtn span { display: none; } .cbtn.modebtn { padding: 0; width: 42px; justify-content: center; } }
 #app.show .w-body > .mini, #app.show .w-body > .tt-ed + .mini { display: none; }
 #app.show .w.peek .w-body > .mini { display: flex; animation: peekIn .18s ease-out; }
 @keyframes peekIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
@@ -3244,6 +3245,7 @@ button, select, input, textarea { font: inherit; }
     note: ['#fff0a0', '<path class="f" d="M4 4h16v11l-5 5H4z"/><path d="M4 4h16v11l-5 5H4zM15 20v-5h5M7.5 9h9M7.5 12.5h6"/>']
   };
   var UI = {
+    fit: '<rect x="3.5" y="3.5" width="7.5" height="7.5" rx="1.5"/><rect x="13" y="3.5" width="7.5" height="7.5" rx="1.5"/><rect x="3.5" y="13" width="7.5" height="7.5" rx="1.5"/><rect x="13" y="13" width="7.5" height="7.5" rx="1.5"/>',
     eye: '<path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
     pencil: '<path d="M15 4.5l4.5 4.5L9 19.5l-5 1 1-5z"/><path d="M13 6.5l4.5 4.5"/>',
     more: '<rect x="3.5" y="3.5" width="4.5" height="4.5" rx="1.2"/><rect x="9.75" y="3.5" width="4.5" height="4.5" rx="1.2"/><rect x="16" y="3.5" width="4.5" height="4.5" rx="1.2"/><rect x="3.5" y="9.75" width="4.5" height="4.5" rx="1.2"/><rect x="9.75" y="9.75" width="4.5" height="4.5" rx="1.2"/><rect x="16" y="9.75" width="4.5" height="4.5" rx="1.2"/><rect x="3.5" y="16" width="4.5" height="4.5" rx="1.2"/><rect x="9.75" y="16" width="4.5" height="4.5" rx="1.2"/><rect x="16" y="16" width="4.5" height="4.5" rx="1.2"/>',
@@ -3785,43 +3787,54 @@ button, select, input, textarea { font: inherit; }
   var startShow = false; try { startShow = localStorage.getItem(MODE_KEY) === '1'; } catch (e) {}
   setShow(startShow);
 
-  /* Tidy up: line the widgets up in columns, fill the screen and close the gaps */
+  /* Fit all: arrange every open tool in a tidy grid that fills the screen, with no overlaps */
   function tidyUp() {
-    var ws = state.widgets.filter(function (w) { return live[w.id] && !w.prev; });
+    var ws = state.widgets.filter(function (w) { return live[w.id]; });
     if (!ws.length) return;
-    var r = stage.getBoundingClientRect(), side = appEl.classList.contains('dock-side'), top = 64, gap = 12;
-    var left = side ? (appEl.classList.contains('dock-left') ? 104 : 12) : 12;
-    var W = r.width - left - (side ? (appEl.classList.contains('dock-right') ? 104 : 12) : 12);
-    var bottomSpace = appEl.classList.contains('show') || side ? 14 : dockSpace();
+    ws.forEach(function (w) { if (w.prev) { delete w.prev; var el2 = live[w.id].el; el2.classList.remove('focused'); } });
+    var r = stage.getBoundingClientRect(), gap = 12, top = 64;
+    var left = 12, right = r.width - 12, bottom = r.height - 12;
+    var showing = appEl.classList.contains('show') && !appEl.classList.contains('dock-peek');
+    if (!showing) {
+      var d = dockEl.getBoundingClientRect();
+      if (appEl.classList.contains('dock-left')) left = Math.max(left, d.right - r.left + gap);
+      else if (appEl.classList.contains('dock-right')) right = Math.min(right, d.left - r.left - gap);
+      else bottom = Math.min(bottom, d.top - r.top - gap);
+    }
+    var pg = document.getElementById('pager');
+    if (pg && !pg.hidden) { var pr = pg.getBoundingClientRect(); if (pr.height) bottom = Math.min(bottom, pr.top - r.top - gap); }
     var bars = ws.filter(function (w) { return w.type === 'clock' && w.data.bar; });
     var rest = ws.filter(function (w) { return bars.indexOf(w) < 0; });
-    bars.forEach(function (w) { w.x = left; w.y = top; w.w = W; w.h = 92; top += 92 + gap; });
-    var H = r.height - top - bottomSpace;
-    rest.sort(function (a, b) { return a.x - b.x; });
-    var cols = [];
-    rest.forEach(function (w) {
-      var c = cols.filter(function (c) { var ov = Math.min(c.r, w.x + w.w) - Math.max(c.l, w.x); return ov > Math.min(c.r - c.l, w.w) * .5; })[0];
-      if (c) { c.items.push(w); c.l = Math.min(c.l, w.x); c.r = Math.max(c.r, w.x + w.w); c.ws += w.w; }
-      else cols.push({ l: w.x, r: w.x + w.w, items: [w], ws: w.w });
-    });
-    var weights = cols.map(function (c) { return c.ws / c.items.length; }), tw = weights.reduce(function (a, b) { return a + b; }, 0);
-    var x = left, avail = W - gap * (cols.length - 1);
-    cols.forEach(function (c, ci) {
-      var cw = Math.round(avail * weights[ci] / tw);
-      c.items.sort(function (a, b) { return a.y - b.y; });
-      var th = c.items.reduce(function (a, w) { return a + w.h; }, 0), y = top, ah = H - gap * (c.items.length - 1);
-      c.items.forEach(function (w) { var hh = Math.max(120, Math.round(ah * w.h / th)); w.x = x; w.y = y; w.w = Math.max(160, cw); w.h = hh; y += hh + gap; });
-      x += cw + gap;
-    });
-    ws.forEach(function (w) { place(live[w.id].el, w); });
-    save();
+    bars.forEach(function (w) { w.x = left; w.y = top; w.w = right - left; w.h = 92; top += 92 + gap; });
+    var W = right - left, H = bottom - top, n = rest.length;
+    if (n) {
+      /* reading order: top to bottom, then left to right */
+      rest.sort(function (a, b) { return Math.abs(a.y - b.y) > 80 ? a.y - b.y : a.x - b.x; });
+      var cols = Math.max(1, Math.min(n, Math.round(Math.sqrt(n * (W / H) / 1.25)))), rows = Math.ceil(n / cols);
+      var rh = (H - gap * (rows - 1)) / rows, i = 0;
+      for (var ri = 0; ri < rows; ri++) {
+        var row = rest.slice(i, i + cols); i += cols;
+        var tw = row.reduce(function (a, w) { return a + Math.max(200, w.w); }, 0), x = left, avail = W - gap * (row.length - 1);
+        row.forEach(function (w) {
+          var cw = Math.round(avail * Math.max(200, w.w) / tw);
+          w.x = Math.round(x); w.y = Math.round(top + ri * (rh + gap)); w.w = Math.max(160, cw); w.h = Math.max(120, Math.round(rh));
+          x += cw + gap;
+        });
+      }
+    }
+    ws.forEach(function (w) { var box = live[w.id].el; box.style.transition = 'left .3s, top .3s, width .3s, height .3s'; place(box, w); setTimeout(function () { box.style.transition = ''; }, 350); });
+    deselect(); save();
   }
+  var fitB = el('button', 'cbtn modebtn fitbtn'); fitB.type = 'button';
+  fitB.innerHTML = svgIcon('fit') + '<span>Fit all</span>'; fitB.title = 'Fit all tools on the screen so nothing overlaps';
+  cornerR.insertBefore(fitB, cornerR.firstChild);
+  fitB.onclick = function (e) { e.stopPropagation(); tidyUp(); };
   var _drawMenu = drawMenu;
   drawMenu = function () {
     _drawMenu();
     var first = menuPop.querySelector('[data-mi=newscreen]');
     var t = document.createElement('div');
-    t.innerHTML = mi('tidy', 'layout', 'Tidy up this screen') + mi('showmode', 'eye', appEl.classList.contains('show') ? 'Edit mode' : 'Show mode (for students)');
+    t.innerHTML = mi('tidy', 'fit', 'Fit all tools on screen') + mi('showmode', 'eye', appEl.classList.contains('show') ? 'Edit mode' : 'Show mode (for students)');
     while (t.firstChild) menuPop.insertBefore(t.firstChild, first);
   };
   menuPop.addEventListener('click', function (e) {
