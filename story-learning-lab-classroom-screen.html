@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Story Learning Lab - Classroom Screen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700;800&display=swap">
 <link rel="icon" type="image/png" href="slab-logo-icon.png">
 <link rel="apple-touch-icon" href="slab-logo-icon.png">
 <style>
@@ -704,8 +706,9 @@ button, select, input, textarea { font: inherit; }
 .tt-ed .tt-time { flex: none; width: 96px; border: 1px solid #c5d3df; border-radius: 8px; padding: 4px 6px; font: inherit; font-size: .85rem; }
 .fe-grid .l { font-size: min(4.4cqw, 6.6cqh); }
 .fe-grid .e { font-size: min(10cqw, 15cqh); }
-.wx { flex: 0 1 auto; }
-.wx-grid { flex: 1 1 auto; grid-auto-rows: minmax(0, 1fr); align-content: stretch; min-height: 0; }
+.wx { flex: 0 1 auto; min-height: 0; }
+.wx-grid { flex: 1 1 auto; grid-auto-rows: minmax(min-content, 1fr); align-content: stretch; }
+@container (max-height: 330px) { .wx.compact { flex: none; padding: 2px 8px; } .wx-temps button { font-size: .7rem; padding: 1px 8px; } .wx.compact .wx-icon { display: none; } .wx.compact .wx-say { font-size: min(5cqw, 8cqh); } .wx-grid button span { font-size: min(6cqw, 9cqh); } .wx-grid button { font-size: min(2.8cqw, 4cqh); padding: 1px; } }
 .wx-grid button { font-size: min(3.6cqw, 4.2cqh, 18px); justify-content: center; gap: 2px; }
 .wx-grid button span { font-size: min(9.5cqw, 11cqh, 56px); }
 .wx-temps button { font-size: min(3.2cqw, 16px); padding: 3px 12px; }
@@ -734,6 +737,81 @@ button, select, input, textarea { font: inherit; }
   #layoutPop.welcome .wl-body { padding: 14px 24px 16px; }
   #layoutPop .lay-card .lp { aspect-ratio: 16/8; }
 }
+
+/* ===================== Modern look (v3) ===================== */
+@property --p { syntax: '<number>'; inherits: true; initial-value: 1; }
+body { font-family: 'Lexend', 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif; }
+#app { --acc: #5b6cf0; --acc-soft: color-mix(in srgb, var(--acc) 14%, #fff); }
+.c-time, .t-time, .tt-row small, .pts, .dice-n { font-variant-numeric: tabular-nums; font-feature-settings: 'tnum'; }
+/* widgets: rounder, softer */
+.w { border-radius: 22px; box-shadow: 0 1px 2px rgba(20,40,70,.06), 0 12px 32px rgba(20,40,70,.12); animation: wpop .32s cubic-bezier(.2,.9,.3,1.15); }
+.w > .w-body { border-radius: 0 0 22px 22px; }
+.w-head { border-radius: 22px 22px 0 0; padding: 9px 12px 8px 14px; border-bottom-color: #f0f3f7; }
+.w-head::before { display: none; }
+.w-head .w-ic { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; background: var(--acc-soft); flex: none; }
+.w-head .w-ic .ico { width: 17px; height: 17px; stroke: var(--acc); }
+.w-head .w-ic .ico .f { fill: color-mix(in srgb, var(--acc) 25%, #fff); }
+.w-title { color: #33465a; font-weight: 600; font-size: .86rem; letter-spacing: 0; }
+.w-head .grip { opacity: 0; transition: opacity .15s; }
+.w:hover .w-head .grip, .w.sel .w-head .grip { opacity: .35; }
+.w.sel { box-shadow: 0 0 0 2px var(--acc), 0 12px 32px rgba(20,40,70,.16); }
+.w-h { border-color: var(--acc); }
+@keyframes wpop { from { opacity: 0; transform: scale(.96) translateY(6px); } to { opacity: 1; transform: none; } }
+/* buttons inside widgets: same style as the menu buttons */
+.mini { gap: 6px; padding: 8px 10px 10px; }
+.mini button, .mini select, .mini .pp-pick, .mini .vw-pick { display: inline-flex; align-items: center; gap: 6px; border: 1px solid rgba(31,45,58,.1); background: #fff; color: #33465a; border-radius: 12px; padding: 7px 12px; font-size: .82rem; font-weight: 600; box-shadow: 0 1px 3px rgba(20,40,70,.08); transition: transform .08s, background .15s, box-shadow .15s; }
+.mini select { padding-right: 8px; }
+.mini button:hover { background: #f7f9fc; }
+.mini button:active, .fe-grid button:active, .wx-grid button:active, .cbtn:active, #dock .add:active { transform: scale(.95); }
+.mini button.on { background: var(--acc-soft); border-color: color-mix(in srgb, var(--acc) 35%, #fff); color: color-mix(in srgb, var(--acc) 75%, #1f2d3a); }
+.mini button.go { background: var(--acc); border-color: var(--acc); color: #fff; box-shadow: 0 4px 12px color-mix(in srgb, var(--acc) 35%, transparent); }
+.mini button.go:hover { background: color-mix(in srgb, var(--acc) 88%, #000); }
+.mini button .bi { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.mini .vl-b, .mini .pc { padding: 0; }
+/* the timer ring follows the accent and moves smoothly */
+.t-ring { background: conic-gradient(var(--acc) calc(var(--p, 1) * 360deg), #edf1f6 0); transition: --p .9s linear; }
+.tt-row { transition: background .3s, transform .3s, font-size .3s; }
+.tt-row.now { animation: nowIn .45s ease-out; }
+@keyframes nowIn { from { transform: scale(.97); } to { transform: none; } }
+/* friendly empty states */
+.n-name.empty { font-size: min(7cqw, 13cqh); color: var(--muted); font-weight: 600; }
+.n-name.empty::before { content: '👥'; display: block; font-size: 1.8em; margin-bottom: 6px; }
+.gr-msg::before { content: '👥'; display: block; font-size: 2.2em; margin-bottom: 6px; }
+/* new backgrounds */
+.bg-aurora { background: radial-gradient(at 15% 20%, #c7d2fe 0, transparent 45%), radial-gradient(at 85% 15%, #a7f3d0 0, transparent 40%), radial-gradient(at 70% 85%, #fbcfe8 0, transparent 45%), radial-gradient(at 20% 90%, #fde68a 0, transparent 40%), #eef2ff; }
+.bg-dawn { background: linear-gradient(135deg, #fde2e4 0%, #fff1e6 40%, #e2ece9 100%); }
+.bg-meadow { background: radial-gradient(at 80% 10%, #d9f99d 0, transparent 45%), radial-gradient(at 10% 80%, #bae6fd 0, transparent 50%), #ecfdf5; }
+.bg-lavender { background: linear-gradient(160deg, #e9e5ff 0%, #f5f3ff 50%, #ffe9f3 100%); }
+.bg-deep { background: radial-gradient(at 20% 15%, #3b4a8a 0, transparent 50%), radial-gradient(at 85% 80%, #1f5f6b 0, transparent 50%), #141b2d; }
+/* look panel inside the Background menu */
+#bgpop .look { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 10px; }
+#bgpop .seg3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
+#bgpop .seg3 button { border: 1px solid #e1e7ee; background: #fff; border-radius: 10px; padding: 8px 4px; font: inherit; font-size: .8rem; font-weight: 600; color: #33465a; cursor: pointer; }
+#bgpop .seg3 button.on { border-color: var(--acc); background: var(--acc-soft); }
+#bgpop .accs { display: flex; flex-wrap: wrap; gap: 8px; }
+#bgpop .accs button { width: 30px; height: 30px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 1px #dbe3ec; cursor: pointer; padding: 0; }
+#bgpop .accs button.on { box-shadow: 0 0 0 2px #33465a; }
+/* frosted glass widgets */
+#app.glass .w { background: rgba(255,255,255,.66); -webkit-backdrop-filter: blur(18px) saturate(1.3); backdrop-filter: blur(18px) saturate(1.3); border: 1px solid rgba(255,255,255,.6); }
+#app.glass .w-head { background: rgba(255,255,255,.35); border-bottom-color: rgba(255,255,255,.5); }
+#app.glass .t-ring > div { background: rgba(255,255,255,.85); }
+/* dark widgets for projectors */
+#app.dark .w { --ink: #e9eef6; --muted: #a3b2c6; --blue: #8fb8ff; --blue-dark: #c4dbff; --blue-soft: #24324a; --line: #34425a; background: #172033; color: var(--ink); box-shadow: 0 12px 32px rgba(0,0,0,.35); }
+#app.dark .w-head { background: #1c273c; border-bottom-color: #2a364c; }
+#app.dark .w-title { color: #dfe7f2; }
+#app.dark .w-head .w-ic { background: color-mix(in srgb, var(--acc) 25%, #172033); }
+#app.dark .w-body button:not(.go):not(.on), #app.dark .w-body select, #app.dark .w-body input, #app.dark .w-body textarea, #app.dark .mini .pp-pick { background: #22304a; color: var(--ink); border-color: #34425a; box-shadow: none; }
+#app.dark .mini button.on { background: color-mix(in srgb, var(--acc) 35%, #172033); color: #fff; }
+#app.dark .t-ring { background: conic-gradient(var(--acc) calc(var(--p, 1) * 360deg), #2a364c 0); }
+#app.dark .t-ring > div { background: #172033; }
+#app.dark .tt-row.now { background: #3d3214; }
+#app.dark .tt-row.next { background: #22304a; }
+#app.dark .tt-row .tn small { color: #a3b2c6; }
+#app.dark .fe-grid .l, #app.dark .wx-grid button { color: var(--ink); }
+
+.t-ring { width: min(72cqw, 60cqh); }
+#app.dark .d-word, #app.dark .d-die { background: #22304a; }
+#app:has(#stage.bg-deep) #brand b, #app:has(#stage.bg-night) #brand b, #app:has(#stage.bg-chalk) #brand b { color: #e3ebf6; text-shadow: none; }
 </style>
 </head>
 <body>
@@ -3805,12 +3883,15 @@ button, select, input, textarea { font: inherit; }
     if (pg && !pg.hidden) { var pr = pg.getBoundingClientRect(); if (pr.height) bottom = Math.min(bottom, pr.top - r.top - gap); }
     var bars = ws.filter(function (w) { return w.type === 'clock' && w.data.bar; });
     var rest = ws.filter(function (w) { return bars.indexOf(w) < 0; });
-    bars.forEach(function (w) { w.x = left; w.y = top; w.w = right - left; w.h = 92; top += 92 + gap; });
+    var barH = showing ? 92 : 124; bars.forEach(function (w) { w.x = left; w.y = top; w.w = right - left; w.h = barH; top += barH + gap; });
     var W = right - left, H = bottom - top, n = rest.length;
     if (n) {
       /* reading order: top to bottom, then left to right */
       rest.sort(function (a, b) { return Math.abs(a.y - b.y) > 80 ? a.y - b.y : a.x - b.x; });
-      var cols = Math.max(1, Math.min(n, Math.round(Math.sqrt(n * (W / H) / 1.25)))), rows = Math.ceil(n / cols);
+      /* choose the number of columns that gives the most comfortable box shape (about 4:3) with few gaps */
+      var cols = 1, best = 1e9;
+      for (var c = 1; c <= n; c++) { var rr = Math.ceil(n / c), asp = (W / c) / (H / rr), sc = Math.abs(Math.log(asp / 1.3)) + (rr * c - n) * .3; if (sc < best) { best = sc; cols = c; } }
+      var rows = Math.ceil(n / cols);
       var rh = (H - gap * (rows - 1)) / rows, i = 0;
       for (var ri = 0; ri < rows; ri++) {
         var row = rest.slice(i, i + cols); i += cols;
@@ -3843,6 +3924,70 @@ button, select, input, textarea { font: inherit; }
     if (b.dataset.mi === 'showmode') { menuPop.hidden = true; setShow(!appEl.classList.contains('show')); }
   });
   window.__csTidy = tidyUp;
+
+
+  // ================= Modern look: header icons, button icons, empty states, themes =================
+  var BI = {
+    play: '<path d="M8 5.5v13l10-6.5z"/>', pause: '<path d="M9 5v14M15 5v14"/>', reset: '<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/>',
+    dice: '<rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M9 9h.01M15 15h.01M15 9h.01M9 15h.01" stroke-width="3"/>',
+    refresh: '<path d="M20 11a8 8 0 0 0-14.6-4.5L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.6 4.5L20 16"/><path d="M20 20v-4h-4"/>',
+    pencil: '<path d="M15 4.5l4.5 4.5L9 19.5l-5 1 1-5z"/>', spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/>',
+    people: '<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><circle cx="17" cy="9" r="2.5"/><path d="M15.5 14.2A4.5 4.5 0 0 1 21 18.5"/>',
+    grid: '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
+    eye: '<path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+    bulb: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.4 1 1.1 1 1.9V16h5v-.2c0-.8.4-1.5 1-1.9A6 6 0 0 0 12 3z"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>', check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>'
+  };
+  var BTN_ICONS = { 'start': 'play', 'resume': 'play', 'go': 'play', 'pause': 'pause', 'stop': 'pause', 'reset': 'reset', 'reset scores': 'reset', 'untick all': 'reset',
+    'roll': 'dice', 'new question': 'refresh', 'new word': 'refresh', 'new': 'refresh', 'shuffle': 'refresh', 'pick a name': 'spark', 'edit': 'pencil', 'edit class': 'pencil', 'edit steps': 'pencil',
+    'make groups': 'people', 'show all': 'grid', 'hint': 'bulb', 'reveal': 'eye', 'show': 'eye', '+ team': 'plus', 'done': 'check' };
+  function decorateButtons(root) {
+    (root || stage).querySelectorAll('.mini button').forEach(function (b) {
+      var label = b.textContent.trim().toLowerCase(), key = BTN_ICONS[label] || '';
+      if (b.dataset.icl === label + '|' + key && (!key || b.querySelector('.bi'))) return;
+      b.dataset.icl = label + '|' + key;
+      var old = b.querySelector('.bi'); if (old) old.remove();
+      if (key) b.insertAdjacentHTML('afterbegin', '<svg class="bi" viewBox="0 0 24 24" aria-hidden="true">' + BI[key] + '</svg>');
+    });
+    (root || stage).querySelectorAll('.n-name').forEach(function (n) { n.classList.toggle('empty', /^(Add a class|Everyone picked!)$/.test(n.textContent.trim()) && n.textContent.trim() === 'Add a class'); });
+  }
+  function headIcon(wd) {
+    var L = live[wd.id]; if (!L) return;
+    var head = L.el.querySelector('.w-head'); if (!head || head.querySelector('.w-ic')) return;
+    var ic = el('span', 'w-ic', svgIcon(wd.type)); head.insertBefore(ic, head.firstChild);
+  }
+  var _rv3 = render;
+  render = function (wd) { _rv3(wd); headIcon(wd); decorateButtons(live[wd.id] && live[wd.id].el); };
+  state.widgets.forEach(function (wd) { headIcon(wd); });
+  decorateButtons();
+  var decoT = 0;
+  new MutationObserver(function () { if (decoT) return; decoT = requestAnimationFrame(function () { decoT = 0; decorateButtons(); }); }).observe(stage, { childList: true, subtree: true, characterData: true });
+
+  /* Look: new backgrounds, widget style (solid / glass / dark) and an accent colour, kept on this device */
+  var LOOK_KEY = 'sll-cs-look', ACCENTS = ['#5b6cf0', '#0f8b8d', '#2f9e63', '#e8684a', '#c2367a', '#d48a00', '#33465a'];
+  var look = { style: 'solid', acc: ACCENTS[0] };
+  try { var lk = JSON.parse(localStorage.getItem(LOOK_KEY)); if (lk) { look.style = lk.style || look.style; look.acc = lk.acc || look.acc; } } catch (e) {}
+  function applyLook() {
+    appEl.classList.toggle('glass', look.style === 'glass'); appEl.classList.toggle('dark', look.style === 'dark');
+    appEl.style.setProperty('--acc', look.acc);
+    try { localStorage.setItem(LOOK_KEY, JSON.stringify(look)); } catch (e) {}
+  }
+  ['aurora', 'dawn', 'meadow', 'lavender', 'deep'].forEach(function (k) { BG_COLOURS[k] = k.charAt(0).toUpperCase() + k.slice(1); BGS[k] = k; });
+  var _drawBg = drawBg;
+  drawBg = function () {
+    _drawBg();
+    pop.insertAdjacentHTML('beforeend', '<div class="look"><div class="bh">Widget style</div><div class="seg3">' +
+      [['solid', 'Solid'], ['glass', 'Frosted glass'], ['dark', 'Dark']].map(function (x) { return '<button data-ws="' + x[0] + '" class="' + (look.style === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') +
+      '</div><div class="bh">Accent colour</div><div class="accs">' + ACCENTS.map(function (c) { return '<button data-acc="' + c + '" class="' + (look.acc === c ? 'on' : '') + '" style="background:' + c + '" aria-label="Accent colour"></button>'; }).join('') + '</div></div>');
+  };
+  pop.addEventListener('click', function (e) {
+    var w = e.target.closest('[data-ws]'), a = e.target.closest('[data-acc]');
+    if (!w && !a) return; e.stopPropagation();
+    if (w) look.style = w.dataset.ws; if (a) look.acc = a.dataset.acc;
+    applyLook(); drawBg();
+  });
+  drawBg(); applyLook();
+  if (state.bg && /^(aurora|dawn|meadow|lavender|deep)$/.test(state.bg)) setBg(state.bg);
 
 })();
 </script>
